@@ -4,6 +4,8 @@
 
 海棠正在寻找一起构建这个项目的伙伴。如果你关心阅读、判断力、离线应用、手写交互、隐私或 AI 边界，欢迎参与讨论、提交 Issue 或贡献代码。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
+项目仓库位于 [github.com/TP5203344/HaiTang-NOT](https://github.com/TP5203344/HaiTang-NOT)。
+
 ## 已实现
 
 - **高亮先留在“未消化”**。点击黄色高亮，右侧卡片可以继续写判断或请求追问。
