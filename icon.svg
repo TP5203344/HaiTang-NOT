@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="petal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e58194"/>
+      <stop offset="1" stop-color="#c94e67"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="#f6f7f9"/>
+  <path d="M30 34c0-7 6-12 13-12h42c7 0 13 5 13 12v41c0 7-6 13-13 13H58L41 104V88h-3c-5 0-8-4-8-9V34Z" fill="url(#petal)"/>
+  <text x="64" y="68" text-anchor="middle" fill="#fff" font-size="39" font-family="serif" font-weight="700">海</text>
+</svg>

@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = file => fs.readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+const html = read('index.html');
+const js = read('app.js');
+const css = read('styles.css');
+const manifest = JSON.parse(read('manifest.webmanifest'));
+
+for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentInput']) {
+  assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
+}
+for (const functionName of ['saveJudgement', 'saveQuestions', 'exportLocalData', 'importLocalData', 'renderSearchResults', 'importDocument']) {
+  assert.match(js, new RegExp(`function ${functionName}\\(`), `missing function ${functionName}`);
+}
+assert.match(css, /\.focus-mode \.sidebar/);
+assert.match(read('sw.js'), /self\.addEventListener\('fetch'/);
+assert.equal(manifest.name, '海棠 · 判断的痕迹');
+assert.equal(fs.existsSync(new URL('./netlify.toml', import.meta.url)), true);
+console.log('海棠 smoke test passed');
