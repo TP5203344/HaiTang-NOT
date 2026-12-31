@@ -6,6 +6,10 @@
 
 项目仓库位于 [github.com/TP5203344/HaiTang-NOT](https://github.com/TP5203344/HaiTang-NOT)。
 
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/TP5203344/HaiTang-NOT)
+
+你也可以通过上面的按钮创建自己的 Netlify 预览站点，方便在提交 Issue 或 Pull Request 前体验界面。
+
 ## 已实现
 
 - **高亮先留在“未消化”**。点击黄色高亮，右侧卡片可以继续写判断或请求追问。
