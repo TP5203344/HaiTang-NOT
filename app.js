@@ -82,6 +82,36 @@ function syncTopbar(view = state.activeView) {
   if (title) title.textContent = state.document.title;
 }
 
+function runIntroAnimation() {
+  const splash = $('#introSplash');
+  if (!splash) return;
+  let hasSeenIntro = false;
+  try { hasSeenIntro = sessionStorage.getItem('haitang-intro-seen') === '1'; } catch (_) {}
+  if (hasSeenIntro) {
+    splash.remove();
+    return;
+  }
+  let closed = false;
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    try { sessionStorage.setItem('haitang-intro-seen', '1'); } catch (_) {}
+    splash.classList.add('is-leaving');
+    window.setTimeout(() => splash.remove(), reducedMotion ? 20 : 700);
+  };
+  const timer = window.setTimeout(close, reducedMotion ? 420 : 2600);
+  $('#skipIntro')?.addEventListener('click', () => {
+    window.clearTimeout(timer);
+    close();
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    window.clearTimeout(timer);
+    close();
+  }, { once: true });
+}
+
 function syncNoteTabs() {
   $$('.notes-tab').forEach(tab => {
     const active = tab.dataset.tab === state.activeTab;
@@ -503,4 +533,5 @@ function bindGlobal() {
 hydrate();
 bindGlobal();
 switchView('start');
+runIntroAnimation();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('/sw.js').catch(() => {});

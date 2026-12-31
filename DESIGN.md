@@ -55,6 +55,14 @@
 
 Firecrawl 检索到的公开实践也支持这组边界。Recall 的产品文档将复习统计视为辅助信号，并强调不确定材料应该产生澄清或不确定性记录。[Recall PRD](https://github.com/stefanjenss/recall/blob/main/docs/PRD.md) TeachBack 将离线核心、主动回忆、可选 AI 和信心跟踪分开设计。[TeachBack](https://devpost.com/software/teachback-find-the-gaps-in-what-you-think-you-know) OpenAeon 的记忆研究把“观察到的内容”和“不断演化的相信”分开保存。[Workspace Memory Research](https://docs.openaeon.ai/experiments/research/memory) 这些做法共同指向一个方向，系统应该帮助用户回看判断的变化，而不是替用户宣布判断已经完成。
 
+## 3.2 品牌开场动画
+
+开场动画用一段约 2.6 秒的短序列建立产品气质。海棠印记先出现，两条不闭合的轨道随后展开，最后显出“先停下来，再形成判断”的主张。轨道表达思考会回看、会改变，也允许保留没有完成的部分。
+
+- 只在当前浏览器会话的第一次进入播放，避免每次切换页面都打断阅读。
+- “跳过开场”和 `Esc` 都可以立即进入开始页。
+- `prefers-reduced-motion` 开启时缩短过渡并取消大幅动态，保留品牌识别和进入反馈。
+
 ## 3. 用户主流程
 
 ### 阅读与高亮

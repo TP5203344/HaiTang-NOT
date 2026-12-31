@@ -7,9 +7,26 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>海棠 Not · 判断的痕迹</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
   </head>
   <body>
+    <div class="intro-splash" id="introSplash" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introDescription">
+      <div class="intro-wash" aria-hidden="true"></div>
+      <div class="intro-orbit intro-orbit-a" aria-hidden="true"></div>
+      <div class="intro-orbit intro-orbit-b" aria-hidden="true"></div>
+      <div class="intro-scene">
+        <div class="intro-mark" aria-hidden="true"><span>海</span><i></i></div>
+        <div class="intro-wordmark">海棠 Not <span>Begonia Not</span></div>
+        <div class="intro-rule" aria-hidden="true"><span></span></div>
+        <div class="intro-copy">
+          <span class="intro-kicker">A PLACE FOR UNFINISHED THOUGHTS</span>
+          <h1 id="introTitle">先停下来，<em>再形成判断。</em></h1>
+          <p id="introDescription">让一处停留，慢慢长成自己的判断。</p>
+        </div>
+        <div class="intro-progress" aria-hidden="true"><span></span></div>
+      </div>
+      <button class="intro-skip" id="skipIntro" type="button">跳过开场 <span>Esc</span></button>
+    </div>
     <div id="app" class="app-shell">
       <aside class="sidebar" aria-label="主导航">
         <div class="brand-block">
@@ -189,6 +206,6 @@
 
     <input id="documentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
 
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=9"></script>
   </body>
 </html>

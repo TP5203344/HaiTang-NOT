@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haitang-shell-v8';
+const CACHE_NAME = 'haitang-shell-v9';
 const CORE_ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', event => {

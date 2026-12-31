@@ -10,13 +10,17 @@ const manifest = JSON.parse(read('manifest.webmanifest'));
 for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentInput', 'uncertaintyCount']) {
   assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
 }
+assert.match(html, /id="introSplash"/);
+assert.match(html, /id="skipIntro"/);
 for (const functionName of ['normalizeNote', 'normalizeDocument', 'renderStartView', 'saveJudgement', 'saveQuestions', 'exportLocalData', 'importLocalData', 'renderSearchResults', 'importDocument', 'renderUncertaintyView', 'toggleJudgementStatus']) {
   assert.match(js, new RegExp(`function ${functionName}\\(`), `missing function ${functionName}`);
 }
+assert.match(js, /function runIntroAnimation\(/);
 assert.match(js, /id="startTitle"/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
 assert.match(css, /\.focus-mode \.sidebar/);
 assert.match(css, /button:focus-visible/);
+assert.match(css, /\.intro-splash/);
 assert.match(read('sw.js'), /self\.addEventListener\('fetch'/);
 assert.match(read('sw.js'), /requestUrl\.search = ''/);
 assert.match(read('server.mjs'), /path\.relative\(root, filePath\)/);
