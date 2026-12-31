@@ -12,6 +12,8 @@ for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 
 }
 assert.match(html, /id="introSplash"/);
 assert.match(html, /id="skipIntro"/);
+assert.match(html, /class="intro-stem"/);
+assert.match(html, /class="intro-flower flower-main"/);
 for (const functionName of ['normalizeNote', 'normalizeDocument', 'renderStartView', 'saveJudgement', 'saveQuestions', 'exportLocalData', 'importLocalData', 'renderSearchResults', 'importDocument', 'renderUncertaintyView', 'toggleJudgementStatus']) {
   assert.match(js, new RegExp(`function ${functionName}\\(`), `missing function ${functionName}`);
 }
@@ -21,6 +23,7 @@ assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="of
 assert.match(css, /\.focus-mode \.sidebar/);
 assert.match(css, /button:focus-visible/);
 assert.match(css, /\.intro-splash/);
+assert.match(css, /@keyframes intro-ink-draw/);
 assert.match(read('sw.js'), /self\.addEventListener\('fetch'/);
 assert.match(read('sw.js'), /requestUrl\.search = ''/);
 assert.match(read('server.mjs'), /path\.relative\(root, filePath\)/);

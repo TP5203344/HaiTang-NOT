@@ -100,7 +100,7 @@ function runIntroAnimation() {
     splash.classList.add('is-leaving');
     window.setTimeout(() => splash.remove(), reducedMotion ? 20 : 700);
   };
-  const timer = window.setTimeout(close, reducedMotion ? 420 : 2600);
+  const timer = window.setTimeout(close, reducedMotion ? 420 : 4200);
   $('#skipIntro')?.addEventListener('click', () => {
     window.clearTimeout(timer);
     close();
