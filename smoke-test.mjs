@@ -14,6 +14,7 @@ assert.match(html, /id="introSplash"/);
 assert.match(html, /id="skipIntro"/);
 assert.match(html, /class="intro-stem"/);
 assert.match(html, /class="intro-flower flower-main"/);
+assert.match(html, /id="botanicalOcclusion"/);
 for (const functionName of ['normalizeNote', 'normalizeDocument', 'renderStartView', 'saveJudgement', 'saveQuestions', 'exportLocalData', 'importLocalData', 'renderSearchResults', 'importDocument', 'renderUncertaintyView', 'toggleJudgementStatus']) {
   assert.match(js, new RegExp(`function ${functionName}\\(`), `missing function ${functionName}`);
 }
