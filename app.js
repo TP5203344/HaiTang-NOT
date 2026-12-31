@@ -10,8 +10,8 @@ const state = {
       { id: 'h1', type: 'unprocessed', time: '刚刚', quote: '每一条新高亮都会先停留在“已标记，未消化”的状态。', content: '这句话让我想起了自己经常把高亮误认为理解。', actions: ['写判断', '追问提示'] }
     ],
     judgement: [
-      { id: 'j1', type: 'judgement', time: '今天 15:41', quote: '判断力的形成，往往发生在不顺畅的地方。', content: '我需要把“不顺畅”保留下来，才知道哪些地方真的没有想清楚。', evolution: true },
-      { id: 'j2', type: 'judgement', time: '昨天 21:08', quote: 'AI 可以帮助我们提出更好的问题。', content: '问题卡片的价值不在答案，而在下一次阅读时能否重新打开我的思考。', evolution: true }
+      { id: 'j1', type: 'judgement', time: '今天 15:41', quote: '判断力的形成，往往发生在不顺畅的地方。', content: '我需要把“不顺畅”保留下来，才知道哪些地方真的没有想清楚。', evolution: true, status: 'open' },
+      { id: 'j2', type: 'judgement', time: '昨天 21:08', quote: 'AI 可以帮助我们提出更好的问题。', content: '问题卡片的价值不在答案，而在下一次阅读时能否重新打开我的思考。', evolution: true, status: 'open' }
     ],
     questions: [
       { id: 'q1', type: 'question', time: '刚刚', content: '作者在这里的结论，依赖了前面哪一个假设？' },
@@ -42,6 +42,7 @@ function hydrate() {
     if (saved?.notes) state.notes = { ...state.notes, ...saved.notes };
     if (typeof saved?.aiEnabled === 'boolean') state.aiEnabled = saved.aiEnabled;
     if (saved?.document) state.document = { ...state.document, ...saved.document };
+    state.notes.judgement = state.notes.judgement.map(note => ({ status: 'open', ...note }));
   } catch (_) {
     // A fresh local profile is the expected fallback.
   }
@@ -60,10 +61,12 @@ function applyDocumentState() {
 
 function renderNotes() {
   const notesScroll = $('#notesScroll');
+  if ($('#unprocessedCount')) $('#unprocessedCount').textContent = state.notes.unprocessed.length;
+  if ($('#judgementCount')) $('#judgementCount').textContent = state.notes.judgement.length;
+  if ($('#questionCount')) $('#questionCount').textContent = state.notes.questions.length;
+  if ($('#uncertaintyCount')) $('#uncertaintyCount').textContent = state.notes.judgement.filter(note => note.status !== 'settled').length;
+  if (!notesScroll) return;
   const notes = state.notes[state.activeTab] || [];
-  $('#unprocessedCount').textContent = state.notes.unprocessed.length;
-  $('#judgementCount').textContent = state.notes.judgement.length;
-  $('#questionCount').textContent = state.notes.questions.length;
 
   if (!notes.length) {
     notesScroll.innerHTML = `<div class="empty-state"><div class="empty-icon">○</div><strong>这里还没有${state.activeTab === 'judgement' ? '判断笔记' : '追问卡片'}</strong><span>${state.activeTab === 'judgement' ? '把你的判断写下来，它会保留完整的形成过程。' : '开启辅助后，向 AI 请求一组可以带回文本的问题。'}</span></div>`;
@@ -75,7 +78,7 @@ function renderNotes() {
     const actionMarkup = note.type === 'unprocessed'
       ? `<div class="card-actions"><button class="text-button primary" data-action="judgement" data-id="${note.id}" type="button">写成判断</button><button class="text-button" data-action="questions" data-id="${note.id}" type="button">追问提示</button></div>`
       : note.type === 'judgement'
-        ? `<button class="evolution-link" data-action="evolution" data-id="${note.id}" type="button">⌁ 查看判断如何长出来</button>`
+        ? `<div class="judgement-card-actions"><span class="uncertainty-chip ${note.status === 'settled' ? 'settled' : ''}">${note.status === 'settled' ? '已核对' : '悬而未决'}</span><button class="evolution-link" data-action="evolution" data-id="${note.id}" type="button">⌁ 查看演化</button><button class="text-button" data-action="toggle-status" data-id="${note.id}" type="button">${note.status === 'settled' ? '重新打开' : '标为已核对'}</button></div>`
         : `<div class="card-actions"><button class="text-button" data-action="review-question" data-id="${note.id}" type="button">带回阅读</button></div>`;
     return `<article class="note-card ${note.type}" data-note-id="${note.id}">
       <div class="note-card-head"><span class="card-type"><span class="type-dot"></span>${typeLabel}</span><span class="card-time">${escapeHTML(note.time)}</span></div>
@@ -95,6 +98,7 @@ function handleNoteAction(event) {
   if (action === 'judgement') openJudgementComposer(id);
   if (action === 'questions') requestQuestions(id);
   if (action === 'evolution') openEvolution(id);
+  if (action === 'toggle-status') toggleJudgementStatus(id);
   if (action === 'review-question') {
     showToast('已把这条追问带回到阅读页');
     switchView('reader');
@@ -114,7 +118,7 @@ function saveJudgement() {
   const source = state.notes.unprocessed.find(note => note.id === sourceId);
   const trimmed = $('#judgementInput').value.trim();
   if (!trimmed) return showToast('先写下一点你的判断，再保存');
-  state.notes.judgement.unshift({ id: `j-${Date.now()}`, type: 'judgement', time: '刚刚', quote: source?.quote || '来自阅读中的一处停留', content: trimmed, evolution: true });
+  state.notes.judgement.unshift({ id: `j-${Date.now()}`, type: 'judgement', time: '刚刚', quote: source?.quote || '来自阅读中的一处停留', content: trimmed, evolution: true, status: 'open' });
   if (source) state.notes.unprocessed = state.notes.unprocessed.filter(note => note.id !== source.id);
   persist();
   closeModal('judgementModal');
@@ -180,7 +184,13 @@ function switchView(view) {
   }
   const notesRail = `<aside class="notes-rail" aria-label="笔记面板"><div class="notes-header"><div><div class="notes-eyebrow">这份文档</div><h2>${view === 'thread' ? '笔记脉络' : '慢回顾'}</h2></div><button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button></div><div class="notes-scroll" style="padding-top: 22px"><div class="empty-state" style="min-height: 400px"><div class="empty-icon">${view === 'thread' ? '◎' : '◷'}</div><strong>${view === 'thread' ? '先看见，再决定是否连接' : '回顾会慢慢把重要的地方带回来'}</strong><span>${view === 'thread' ? '脉络里的每一条连接都由你确认，未归类的高亮会一直可见。' : '海棠会根据你反复停留过的判断，安排下一次温和的回看。'}</span></div></div></aside>`;
   if (view === 'thread') stage.innerHTML = `<section class="thread-view"><div class="view-heading"><div><div class="doc-eyebrow">原始序列 · 人的判断</div><h1>笔记脉络</h1><p>未归类不是缺陷，它是认知此刻的真实状态。</p></div><div class="thread-toolbar"><button class="pill-button active" type="button">全部</button><button class="pill-button" type="button">只看判断</button></div></div><div class="graph-layout"><div class="graph-card"><div class="graph-card-header"><strong>这份文档的判断地图</strong><span>2 个判断 · 1 个张力候选</span></div><div class="graph-canvas">${graphMarkup}</div></div><div class="unclassified-card"><h3>未归类的标记</h3><p>保留它们的原始位置，等你准备好再决定。</p><div class="unclassified-item"><p>“每一条新高亮都会先停留在已标记、未消化的状态。”</p><button type="button" data-jump-reader>回到原文 →</button></div><div class="unclassified-item"><p>“问题会停留在卡片上，答案仍需要自己写出来。”</p><button type="button" data-jump-reader>回到原文 →</button></div></div></div></section>${notesRail}`;
-  else stage.innerHTML = `<section class="review-view"><div class="view-heading"><div><div class="doc-eyebrow">间隔回看 · 只带回重要的地方</div><h1>慢回顾</h1><p>你曾经认真停留过的地方，值得再次被看见。</p></div><button class="pill-button active" type="button">今天的 3 条</button></div><div class="review-grid"><article class="review-card"><div class="review-label">来自 2 天前</div><h3>我需要把“不顺畅”保留下来</h3><p>上次你在这条判断上停留了 4 分 12 秒。现在还认同吗？</p><button class="review-action" type="button" data-jump-reader>重新阅读</button></article><article class="review-card olive"><div class="review-label">来自 5 天前</div><h3>问题卡片的价值不在答案</h3><p>看看这条判断和今天的阅读之间，是否出现了新的关系。</p><button class="review-action" type="button" data-jump-reader>带回阅读</button></article><article class="review-card"><div class="review-label">来自 12 天前</div><h3>这条结论依赖了哪个假设？</h3><p>你曾把它加入追问卡片，但还没有写下自己的回答。</p><button class="review-action" type="button" data-jump-reader>继续思考</button></article></div></section>${notesRail}`;
+  else if (view === 'uncertainty') {
+    stage.innerHTML = `${renderUncertaintyView()}${notesRail.replace('<h2>慢回顾</h2>', '<h2>判断温度</h2>')}`;
+    $$('[data-uncertainty-action]', stage).forEach(button => button.addEventListener('click', () => {
+      if (button.dataset.uncertaintyAction === 'evolution') openEvolution(button.dataset.id);
+      if (button.dataset.uncertaintyAction === 'settle') toggleJudgementStatus(button.dataset.id);
+    }));
+  } else stage.innerHTML = `<section class="review-view"><div class="view-heading"><div><div class="doc-eyebrow">间隔回看 · 只带回重要的地方</div><h1>慢回顾</h1><p>你曾经认真停留过的地方，值得再次被看见。</p></div><button class="pill-button active" type="button">今天的 3 条</button></div><div class="review-grid"><article class="review-card"><div class="review-label">来自 2 天前</div><h3>我需要把“不顺畅”保留下来</h3><p>上次你在这条判断上停留了 4 分 12 秒。现在还认同吗？</p><button class="review-action" type="button" data-jump-reader>重新阅读</button></article><article class="review-card olive"><div class="review-label">来自 5 天前</div><h3>问题卡片的价值不在答案</h3><p>看看这条判断和今天的阅读之间，是否出现了新的关系。</p><button class="review-action" type="button" data-jump-reader>带回阅读</button></article><article class="review-card"><div class="review-label">来自 12 天前</div><h3>这条结论依赖了哪个假设？</h3><p>你曾把它加入追问卡片，但还没有写下自己的回答。</p><button class="review-action" type="button" data-jump-reader>继续思考</button></article></div></section>${notesRail}`;
   $$('[data-jump-reader]', stage).forEach(button => button.addEventListener('click', () => switchView('reader')));
 }
 
@@ -244,7 +254,7 @@ async function importLocalData(file) {
     if (!imported || typeof imported !== 'object' || !imported.notes || !Array.isArray(imported.notes.judgement)) throw new Error('invalid backup');
     state.notes = {
       unprocessed: Array.isArray(imported.notes.unprocessed) ? imported.notes.unprocessed : [],
-      judgement: imported.notes.judgement,
+      judgement: imported.notes.judgement.map(note => ({ status: 'open', ...note })),
       questions: Array.isArray(imported.notes.questions) ? imported.notes.questions : []
     };
     if (typeof imported.aiEnabled === 'boolean') state.aiEnabled = imported.aiEnabled;
@@ -298,6 +308,22 @@ async function importDocument(file) {
   } catch (_) {
     showToast('无法读取这个文本文件');
   }
+}
+
+function toggleJudgementStatus(id) {
+  const note = state.notes.judgement.find(item => item.id === id);
+  if (!note) return;
+  note.status = note.status === 'settled' ? 'open' : 'settled';
+  persist();
+  renderNotes();
+  if (state.activeView === 'uncertainty') switchView('uncertainty');
+  showToast(note.status === 'settled' ? '已标记为已核对，仍可随时重新打开' : '已重新放回悬而未决');
+}
+
+function renderUncertaintyView() {
+  const notes = state.notes.judgement.filter(note => note.status !== 'settled');
+  const cards = notes.length ? notes.map(note => `<article class="uncertainty-card"><div class="uncertainty-card-head"><span class="uncertainty-chip">悬而未决</span><span>${escapeHTML(note.time)}</span></div><p class="uncertainty-quote">“${escapeHTML(note.quote || '来自阅读中的一处停留')}”</p><h3>${escapeHTML(note.content)}</h3><p class="uncertainty-prompt">下一次回看时，只需要问自己：我现在更接近相信，还是更清楚地知道自己仍然不知道？</p><div class="uncertainty-actions"><button class="pill-button" type="button" data-uncertainty-action="evolution" data-id="${note.id}">查看演化</button><button class="pill-button settle" type="button" data-uncertainty-action="settle" data-id="${note.id}">标为已核对</button></div></article>`).join('') : `<div class="uncertainty-empty"><div class="empty-icon">◌</div><h3>现在没有需要急着回答的事</h3><p>新的判断会先停留在这里，直到你准备好再次看见它。</p></div>`;
+  return `<section class="uncertainty-view"><div class="view-heading"><div><div class="doc-eyebrow">给“我不知道”留一块地方</div><h1>悬而未决</h1><p>这里保存还没有定型的判断。它们不需要马上变成结论。</p></div><div class="uncertainty-motto">慢一点，也是一种判断。</div></div><div class="uncertainty-intro"><span class="uncertainty-orb">◌</span><div><strong>不确定性不是待办事项</strong><p>海棠不会替你关闭这些问题。你可以在下一次阅读中重新打开它们，也可以承认自己改变了想法。</p></div></div><div class="uncertainty-grid">${cards}</div></section>`;
 }
 
 function bindGlobal() {

@@ -29,6 +29,7 @@
 - 高亮、判断、追问的本地搜索
 - `.txt` 和 `.md` 文本导入入口
 - PWA manifest、Service Worker 和 Netlify 静态发布配置
+- “悬而未决”状态页，保留未定型判断并支持人工核对
 
 ### 暂不实现
 
@@ -38,6 +39,21 @@
 - 自动 OCR 与跨文档张力检测
 
 这些功能需要在交互验证通过后再接入，避免基础体验被基础设施选择绑死。
+
+## 3.1 创新功能：悬而未决
+
+“悬而未决”是海棠对“我不知道”这一认知状态的产品化表达。它不是任务列表，也不要求用户尽快关闭问题。用户写下判断后，系统默认把它放在开放状态，提供两个手动动作。
+
+- **查看演化**。回到高亮、旁注和判断形成过程。
+- **标为已核对**。用户确认当前阶段已经形成足够稳定的判断，之后仍然可以重新打开。
+
+这个功能遵循三个边界。
+
+1. AI 不能替用户关闭开放状态。
+2. 开放状态不产生排名、连续打卡或效率分数。
+3. 计数只用于导航，不被解释为知识水平。
+
+Firecrawl 检索到的公开实践也支持这组边界。Recall 的产品文档将复习统计视为辅助信号，并强调不确定材料应该产生澄清或不确定性记录。[Recall PRD](https://github.com/stefanjenss/recall/blob/main/docs/PRD.md) TeachBack 将离线核心、主动回忆、可选 AI 和信心跟踪分开设计。[TeachBack](https://devpost.com/software/teachback-find-the-gaps-in-what-you-think-you-know) OpenAeon 的记忆研究把“观察到的内容”和“不断演化的相信”分开保存。[Workspace Memory Research](https://docs.openaeon.ai/experiments/research/memory) 这些做法共同指向一个方向，系统应该帮助用户回看判断的变化，而不是替用户宣布判断已经完成。
 
 ## 3. 用户主流程
 
@@ -82,6 +98,10 @@
 │   └── 张力候选
 ├── 慢回顾
 │   └── 复习卡片
+├── 悬而未决
+│   ├── 开放判断
+│   ├── 判断演化
+│   └── 人工核对
 └── 设置
     ├── AI 能力开关
     ├── 本地资产
@@ -152,6 +172,7 @@ JudgementNote(
   document_id uuid references Document(id),
   content text not null,
   source_highlight_ids uuid[] not null default '{}',
+  status text check (status in ('open', 'settled')) not null default 'open',
   local_only boolean not null default true,
   created_at timestamptz not null,
   updated_at timestamptz not null,

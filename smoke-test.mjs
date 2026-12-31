@@ -7,10 +7,10 @@ const js = read('app.js');
 const css = read('styles.css');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 
-for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentInput']) {
+for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentInput', 'uncertaintyCount']) {
   assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
 }
-for (const functionName of ['saveJudgement', 'saveQuestions', 'exportLocalData', 'importLocalData', 'renderSearchResults', 'importDocument']) {
+for (const functionName of ['saveJudgement', 'saveQuestions', 'exportLocalData', 'importLocalData', 'renderSearchResults', 'importDocument', 'renderUncertaintyView', 'toggleJudgementStatus']) {
   assert.match(js, new RegExp(`function ${functionName}\\(`), `missing function ${functionName}`);
 }
 assert.match(css, /\.focus-mode \.sidebar/);

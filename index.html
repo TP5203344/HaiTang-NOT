@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>海棠 · 判断的痕迹</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=2" />
   </head>
   <body>
     <div id="app" class="app-shell">
@@ -38,6 +38,9 @@
           </button>
           <button class="nav-item" data-view="review" type="button">
             <span class="nav-icon">◷</span><span>慢回顾</span><span class="nav-count">3</span>
+          </button>
+          <button class="nav-item" data-view="uncertainty" type="button">
+            <span class="nav-icon">◌</span><span>悬而未决</span><span class="nav-count" id="uncertaintyCount">2</span>
           </button>
         </nav>
 
@@ -202,6 +205,6 @@
 
     <input id="documentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
 
-    <script src="app.js"></script>
+    <script src="app.js?v=2"></script>
   </body>
 </html>
