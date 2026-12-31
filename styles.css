@@ -25,6 +25,7 @@
 body { margin: 0; min-width: 1024px; background: var(--bg); }
 button, textarea { font: inherit; }
 button { cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid rgba(119, 117, 184, .38); outline-offset: 2px; }
 
 .app-shell { display: flex; height: 100vh; min-height: 680px; overflow: hidden; }
 .sidebar { width: 248px; flex: 0 0 248px; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px 18px; background: #f0f2f5; border-right: 1px solid var(--line); }
@@ -108,7 +109,7 @@ button { cursor: pointer; }
 .notes-tabs { display: flex; gap: 15px; padding: 0 23px; border-bottom: 1px solid var(--line); }
 .notes-tab { position: relative; padding: 10px 0 12px; border: 0; background: transparent; color: var(--ink-faint); font-size: 11px; }
 .notes-tab.active { color: var(--ink); font-weight: 700; }
-.notes-tab.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; border-radius: 3px 3px 0 0; background: var(--rose); content: ""; }
+.notes-tab[aria-selected="true"]::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; border-radius: 3px 3px 0 0; background: var(--rose); content: ""; }
 .notes-tab span { margin-left: 3px; color: #a8b0bb; font-size: 10px; }
 .notes-scroll { min-height: 0; flex: 1; overflow: auto; padding: 16px 18px 10px; }
 .note-card { margin-bottom: 12px; padding: 14px 14px 13px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 3px 12px rgba(35,45,59,.025); }
@@ -358,7 +359,9 @@ body { min-width: 0; overflow-x: hidden; background: radial-gradient(circle at 1
   .brand-block { gap: 7px; }
   .brand-mark { width: 31px; height: 31px; font-size: 15px; }
   .brand-name { font-size: 14px; }
-  .nav-item { padding: 7px 8px; font-size: 10px; }
+  .nav-list { gap: 2px; }
+  .nav-item { min-width: 0; padding: 7px 5px; font-size: 10px; white-space: nowrap; }
+  .nav-item > span:not(.nav-icon) { white-space: nowrap; }
   .nav-icon { width: 15px; font-size: 13px; }
   .topbar { height: 54px; padding: 0 12px; }
   .breadcrumb { min-width: 0; max-width: 55%; gap: 6px; font-size: 10px; }

@@ -23,9 +23,59 @@ const state = {
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const noteTypeByBucket = { unprocessed: 'unprocessed', judgement: 'judgement', questions: 'question' };
+
+function normalizeNote(note, bucket, index) {
+  if (!note || typeof note !== 'object') return null;
+  const type = noteTypeByBucket[bucket];
+  const content = typeof note.content === 'string' ? note.content.trim() : '';
+  const quote = typeof note.quote === 'string' ? note.quote.trim() : '';
+  if (!content && !quote) return null;
+  return {
+    ...note,
+    id: typeof note.id === 'string' && note.id.trim() ? note.id : `${type}-${Date.now()}-${index}`,
+    type,
+    time: typeof note.time === 'string' && note.time.trim() ? note.time : '刚刚',
+    quote,
+    content,
+    ...(bucket === 'judgement' ? { status: note.status === 'settled' ? 'settled' : 'open' } : {})
+  };
+}
+
+function normalizeNoteList(value, bucket, fallback = []) {
+  if (!Array.isArray(value)) return fallback;
+  return value.map((note, index) => normalizeNote(note, bucket, index)).filter(Boolean);
+}
+
+function normalizeDocument(documentValue, fallback = state.document) {
+  if (!documentValue || typeof documentValue !== 'object') return fallback;
+  return {
+    title: typeof documentValue.title === 'string' && documentValue.title.trim() ? documentValue.title.trim() : fallback.title,
+    source: typeof documentValue.source === 'string' && documentValue.source.trim() ? documentValue.source.trim() : fallback.source,
+    pageLabel: typeof documentValue.pageLabel === 'string' && documentValue.pageLabel.trim() ? documentValue.pageLabel.trim() : fallback.pageLabel
+  };
+}
+
+function syncNavigation(view = state.activeView) {
+  $$('.nav-item').forEach(item => {
+    const active = item.dataset.view === view;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
+}
+
+function syncNoteTabs() {
+  $$('.notes-tab').forEach(tab => {
+    const active = tab.dataset.tab === state.activeTab;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+}
 
 function showToast(message) {
   const toast = $('#toast');
+  if (!toast) return;
   toast.textContent = message;
   toast.classList.add('show');
   clearTimeout(showToast.timer);
@@ -33,16 +83,26 @@ function showToast(message) {
 }
 
 function persist() {
-  localStorage.setItem('haitang-prototype-state', JSON.stringify({ version: 1, aiEnabled: state.aiEnabled, document: state.document, notes: state.notes }));
+  try {
+    localStorage.setItem('haitang-prototype-state', JSON.stringify({ version: 1, aiEnabled: state.aiEnabled, document: state.document, notes: state.notes }));
+  } catch (_) {
+    showToast('本地存储暂时不可用，请先导出一份数据副本');
+  }
 }
 
 function hydrate() {
   try {
     const saved = JSON.parse(localStorage.getItem('haitang-prototype-state'));
-    if (saved?.notes) state.notes = { ...state.notes, ...saved.notes };
+    if (saved?.notes && typeof saved.notes === 'object') {
+      state.notes = {
+        unprocessed: normalizeNoteList(saved.notes.unprocessed, 'unprocessed', state.notes.unprocessed),
+        judgement: normalizeNoteList(saved.notes.judgement, 'judgement', state.notes.judgement),
+        questions: normalizeNoteList(saved.notes.questions, 'questions', state.notes.questions)
+      };
+    }
     if (typeof saved?.aiEnabled === 'boolean') state.aiEnabled = saved.aiEnabled;
-    if (saved?.document) state.document = { ...state.document, ...saved.document };
-    state.notes.judgement = state.notes.judgement.map(note => ({ status: 'open', ...note }));
+    if (saved?.document) state.document = normalizeDocument(saved.document);
+    state.notes.judgement = normalizeNoteList(state.notes.judgement, 'judgement', []);
   } catch (_) {
     // A fresh local profile is the expected fallback.
   }
@@ -74,13 +134,14 @@ function renderNotes() {
   }
 
   notesScroll.innerHTML = notes.map(note => {
+    const noteId = escapeHTML(note.id);
     const typeLabel = note.type === 'unprocessed' ? '已标记 · 未消化' : note.type === 'judgement' ? '我的判断' : 'AI 追问候选';
     const actionMarkup = note.type === 'unprocessed'
-      ? `<div class="card-actions"><button class="text-button primary" data-action="judgement" data-id="${note.id}" type="button">写成判断</button><button class="text-button" data-action="questions" data-id="${note.id}" type="button">追问提示</button></div>`
+      ? `<div class="card-actions"><button class="text-button primary" data-action="judgement" data-id="${noteId}" type="button">写成判断</button><button class="text-button" data-action="questions" data-id="${noteId}" type="button">追问提示</button></div>`
       : note.type === 'judgement'
-        ? `<div class="judgement-card-actions"><span class="uncertainty-chip ${note.status === 'settled' ? 'settled' : ''}">${note.status === 'settled' ? '已核对' : '悬而未决'}</span><button class="evolution-link" data-action="evolution" data-id="${note.id}" type="button">⌁ 查看演化</button><button class="text-button" data-action="toggle-status" data-id="${note.id}" type="button">${note.status === 'settled' ? '重新打开' : '标为已核对'}</button></div>`
-        : `<div class="card-actions"><button class="text-button" data-action="review-question" data-id="${note.id}" type="button">带回阅读</button></div>`;
-    return `<article class="note-card ${note.type}" data-note-id="${note.id}">
+        ? `<div class="judgement-card-actions"><span class="uncertainty-chip ${note.status === 'settled' ? 'settled' : ''}">${note.status === 'settled' ? '已核对' : '悬而未决'}</span><button class="evolution-link" data-action="evolution" data-id="${noteId}" type="button">⌁ 查看演化</button><button class="text-button" data-action="toggle-status" data-id="${noteId}" type="button">${note.status === 'settled' ? '重新打开' : '标为已核对'}</button></div>`
+        : `<div class="card-actions"><button class="text-button" data-action="review-question" data-id="${noteId}" type="button">带回阅读</button></div>`;
+    return `<article class="note-card ${note.type}" data-note-id="${noteId}">
       <div class="note-card-head"><span class="card-type"><span class="type-dot"></span>${typeLabel}</span><span class="card-time">${escapeHTML(note.time)}</span></div>
       ${note.quote ? `<p class="note-quote">${escapeHTML(note.quote)}</p>` : ''}
       <p class="note-content">${escapeHTML(note.content)}</p>
@@ -123,7 +184,7 @@ function saveJudgement() {
   persist();
   closeModal('judgementModal');
   state.activeTab = 'judgement';
-  $$('.notes-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === state.activeTab));
+  syncNoteTabs();
   renderNotes();
   showToast('判断笔记已保存，原始高亮仍保留在记录里');
 }
@@ -147,13 +208,13 @@ function requestQuestions(sourceId = '') {
 
 function saveQuestions() {
   const sourceId = $('#questionModal').dataset.sourceId;
-  const source = state.notes.unprocessed.find(note => note.id === sourceId);
   const selected = $$('.question-option input:checked').map(input => questionSeeds[Number(input.value)]);
+  if (!selected.length) return showToast('至少选择一个追问候选再保存');
   selected.forEach((content, index) => state.notes.questions.unshift({ id: `q-${Date.now()}-${index}`, type: 'question', time: '刚刚', content }));
   persist();
   closeModal('questionModal');
   state.activeTab = 'questions';
-  $$('.notes-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === state.activeTab));
+  syncNoteTabs();
   renderNotes();
   showToast(`${selected.length} 个追问候选已放入卡片`);
 }
@@ -169,12 +230,12 @@ function openEvolution(id) {
   openModal('evolutionModal');
 }
 
-function openModal(id) { const modal = $(`#${id}`); modal.classList.remove('hidden'); modal.setAttribute('aria-hidden', 'false'); }
-function closeModal(id) { const modal = $(`#${id}`); modal.classList.add('hidden'); modal.setAttribute('aria-hidden', 'true'); }
+function openModal(id) { const modal = $(`#${id}`); if (!modal) return; modal.classList.remove('hidden'); modal.setAttribute('aria-hidden', 'false'); }
+function closeModal(id) { const modal = $(`#${id}`); if (!modal) return; modal.classList.add('hidden'); modal.setAttribute('aria-hidden', 'true'); }
 
 function switchView(view) {
   state.activeView = view;
-  $$('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view));
+  syncNavigation(view);
   const stage = $('.workspace');
   if (view === 'reader') {
     stage.innerHTML = document.querySelector('template[data-reader-template]')?.innerHTML || readerWorkspaceMarkup;
@@ -201,7 +262,7 @@ const readerWorkspaceMarkup = `<section class="reader-column" aria-label="文档
 function bindReaderWorkspace() {
   $$('.notes-tab').forEach(tab => tab.addEventListener('click', () => {
     state.activeTab = tab.dataset.tab;
-    $$('.notes-tab').forEach(item => item.classList.toggle('active', item === tab));
+    syncNoteTabs();
     renderNotes();
   }));
   $('#newJudgement')?.addEventListener('click', () => openJudgementComposer());
@@ -213,6 +274,7 @@ function bindReaderWorkspace() {
   $('#zoomOut')?.addEventListener('click', () => setZoom(-10));
   $('#focusMode')?.addEventListener('click', toggleFocusMode);
   applyDocumentState();
+  syncNoteTabs();
   renderNotes();
 }
 
@@ -242,8 +304,11 @@ function exportLocalData() {
   const link = document.createElement('a');
   link.href = url;
   link.download = `海棠-本地判断-${new Date().toISOString().slice(0, 10)}.json`;
+  link.hidden = true;
+  document.body.append(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
   showToast('本地判断数据已导出');
 }
 
@@ -251,18 +316,19 @@ async function importLocalData(file) {
   if (!file) return;
   try {
     const imported = JSON.parse(await file.text());
-    if (!imported || typeof imported !== 'object' || !imported.notes || !Array.isArray(imported.notes.judgement)) throw new Error('invalid backup');
+    if (!imported || typeof imported !== 'object' || !imported.notes || typeof imported.notes !== 'object') throw new Error('invalid backup');
+    if (!['unprocessed', 'judgement', 'questions'].some(key => Array.isArray(imported.notes[key]))) throw new Error('invalid backup');
     state.notes = {
-      unprocessed: Array.isArray(imported.notes.unprocessed) ? imported.notes.unprocessed : [],
-      judgement: imported.notes.judgement.map(note => ({ status: 'open', ...note })),
-      questions: Array.isArray(imported.notes.questions) ? imported.notes.questions : []
+      unprocessed: normalizeNoteList(imported.notes.unprocessed, 'unprocessed'),
+      judgement: normalizeNoteList(imported.notes.judgement, 'judgement'),
+      questions: normalizeNoteList(imported.notes.questions, 'questions')
     };
     if (typeof imported.aiEnabled === 'boolean') state.aiEnabled = imported.aiEnabled;
-    if (imported.document) state.document = { ...state.document, ...imported.document };
+    if (imported.document) state.document = normalizeDocument(imported.document);
     persist();
     closeModal('backupModal');
     state.activeTab = 'unprocessed';
-    $$('.notes-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === state.activeTab));
+    syncNoteTabs();
     const toggle = $('#aiToggle');
     toggle.classList.toggle('on', state.aiEnabled);
     toggle.setAttribute('aria-checked', String(state.aiEnabled));
@@ -276,6 +342,7 @@ async function importLocalData(file) {
 
 function renderSearchResults(query = '') {
   const results = $('#searchResults');
+  if (!results) return;
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
     results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">⌕</div><strong>输入关键词开始搜索</strong><span>搜索只读取当前设备上的本地笔记。</span></div>';
@@ -322,12 +389,13 @@ function toggleJudgementStatus(id) {
 
 function renderUncertaintyView() {
   const notes = state.notes.judgement.filter(note => note.status !== 'settled');
-  const cards = notes.length ? notes.map(note => `<article class="uncertainty-card"><div class="uncertainty-card-head"><span class="uncertainty-chip">悬而未决</span><span>${escapeHTML(note.time)}</span></div><p class="uncertainty-quote">“${escapeHTML(note.quote || '来自阅读中的一处停留')}”</p><h3>${escapeHTML(note.content)}</h3><p class="uncertainty-prompt">下一次回看时，只需要问自己：我现在更接近相信，还是更清楚地知道自己仍然不知道？</p><div class="uncertainty-actions"><button class="pill-button" type="button" data-uncertainty-action="evolution" data-id="${note.id}">查看演化</button><button class="pill-button settle" type="button" data-uncertainty-action="settle" data-id="${note.id}">标为已核对</button></div></article>`).join('') : `<div class="uncertainty-empty"><div class="empty-icon">◌</div><h3>现在没有需要急着回答的事</h3><p>新的判断会先停留在这里，直到你准备好再次看见它。</p></div>`;
+  const cards = notes.length ? notes.map(note => `<article class="uncertainty-card"><div class="uncertainty-card-head"><span class="uncertainty-chip">悬而未决</span><span>${escapeHTML(note.time)}</span></div><p class="uncertainty-quote">“${escapeHTML(note.quote || '来自阅读中的一处停留')}”</p><h3>${escapeHTML(note.content)}</h3><p class="uncertainty-prompt">下一次回看时，只需要问自己：我现在更接近相信，还是更清楚地知道自己仍然不知道？</p><div class="uncertainty-actions"><button class="pill-button" type="button" data-uncertainty-action="evolution" data-id="${escapeHTML(note.id)}">查看演化</button><button class="pill-button settle" type="button" data-uncertainty-action="settle" data-id="${escapeHTML(note.id)}">标为已核对</button></div></article>`).join('') : `<div class="uncertainty-empty"><div class="empty-icon">◌</div><h3>现在没有需要急着回答的事</h3><p>新的判断会先停留在这里，直到你准备好再次看见它。</p></div>`;
   return `<section class="uncertainty-view"><div class="view-heading"><div><div class="doc-eyebrow">给“我不知道”留一块地方</div><h1>悬而未决</h1><p>这里保存还没有定型的判断。它们不需要马上变成结论。</p></div><div class="uncertainty-motto">慢一点，也是一种判断。</div></div><div class="uncertainty-intro"><span class="uncertainty-orb">◌</span><div><strong>不确定性不是待办事项</strong><p>海棠不会替你关闭这些问题。你可以在下一次阅读中重新打开它们，也可以承认自己改变了想法。</p></div></div><div class="uncertainty-grid">${cards}</div></section>`;
 }
 
 function bindGlobal() {
   $$('.nav-item').forEach(item => item.addEventListener('click', () => switchView(item.dataset.view)));
+  syncNavigation();
   $('#aiToggle').addEventListener('click', () => {
     state.aiEnabled = !state.aiEnabled;
     const toggle = $('#aiToggle');
@@ -344,11 +412,21 @@ function bindGlobal() {
   $$('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop.id); }));
   document.addEventListener('keydown', event => { if (event.key === 'Escape') $$('.modal-backdrop:not(.hidden)').forEach(modal => closeModal(modal.id)); });
   $('#addDocument').addEventListener('click', () => $('#documentInput').click());
-  $('#documentInput').addEventListener('change', event => importDocument(event.target.files[0]));
+  $('#documentInput').addEventListener('change', event => {
+    const input = event.target;
+    const file = input.files[0];
+    input.value = '';
+    importDocument(file);
+  });
   $('#settingsButton').addEventListener('click', () => openModal('backupModal'));
   $('#exportData').addEventListener('click', exportLocalData);
   $('#importData').addEventListener('click', () => $('#importFile').click());
-  $('#importFile').addEventListener('change', event => importLocalData(event.target.files[0]));
+  $('#importFile').addEventListener('change', event => {
+    const input = event.target;
+    const file = input.files[0];
+    input.value = '';
+    importLocalData(file);
+  });
   $('#searchButton').addEventListener('click', () => { openModal('searchModal'); $('#searchInput').value = ''; renderSearchResults(); setTimeout(() => $('#searchInput').focus(), 0); });
   $('#searchInput').addEventListener('input', event => renderSearchResults(event.target.value));
   document.addEventListener('click', event => { if (event.target.closest('#noteMenu')) showToast('笔记空间保持原始顺序，暂不自动归类'); });
