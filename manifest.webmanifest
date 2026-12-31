@@ -1,7 +1,7 @@
 {
-  "name": "海棠 · 判断的痕迹",
-  "short_name": "海棠",
-  "description": "以笔迹为第一公民的离线优先阅读与判断工具",
+  "name": "海棠 Not · 判断的痕迹",
+  "short_name": "海棠 Not",
+  "description": "Begonia Not，一款以笔迹为第一公民的阅读与判断工具",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f7f9",

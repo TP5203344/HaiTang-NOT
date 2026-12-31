@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haitang-shell-v5';
+const CACHE_NAME = 'haitang-shell-v8';
 const CORE_ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', event => {
@@ -13,6 +13,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
+  if (requestUrl.pathname === '/sw.js') return;
   requestUrl.search = '';
   const cacheRequest = new Request(requestUrl.href, { method: 'GET' });
   event.respondWith(caches.match(cacheRequest).then(cached => cached || fetch(event.request).then(response => {

@@ -1,8 +1,8 @@
-# 海棠 · 判断的痕迹
+# 海棠 Not · 判断的痕迹
 
 这是基于设计文稿制作的可直接打开的本地高保真 MVP。它把产品的四个核心原则落成了可操作的界面。
 
-海棠正在寻找一起构建这个项目的伙伴。如果你关心阅读、判断力、离线应用、手写交互、隐私或 AI 边界，欢迎参与讨论、提交 Issue 或贡献代码。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
+海棠 Not（Begonia Not）正在寻找一起构建这个项目的伙伴。如果你关心阅读、判断力、离线应用、手写交互、隐私或 AI 边界，欢迎参与讨论、提交 Issue 或贡献代码。请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 项目仓库位于 [github.com/TP5203344/HaiTang-NOT](https://github.com/TP5203344/HaiTang-NOT)。
 

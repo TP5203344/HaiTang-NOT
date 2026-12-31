@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f6f7f9" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <title>海棠 · 判断的痕迹</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <title>海棠 Not · 判断的痕迹</title>
+    <link rel="stylesheet" href="styles.css?v=8" />
   </head>
   <body>
     <div id="app" class="app-shell">
@@ -15,22 +15,16 @@
         <div class="brand-block">
           <div class="brand-mark" aria-hidden="true">海</div>
           <div>
-            <div class="brand-name">海棠</div>
-            <div class="brand-subtitle">判断的痕迹</div>
+            <div class="brand-name">海棠 Not</div>
+            <div class="brand-subtitle">Begonia Not</div>
           </div>
-        </div>
-
-        <div class="offline-card">
-          <span class="status-dot"></span>
-          <div>
-            <strong>完全本地模式</strong>
-            <span>你的笔记只在此设备</span>
-          </div>
-          <button class="icon-button tiny" id="offlineInfo" aria-label="查看本地模式说明">?</button>
         </div>
 
         <nav class="nav-list">
-          <button class="nav-item active" data-view="reader" type="button" aria-current="page">
+          <button class="nav-item active" data-view="start" type="button" aria-current="page">
+            <span class="nav-icon">⌂</span><span>开始</span><span class="nav-count">·</span>
+          </button>
+          <button class="nav-item" data-view="reader" type="button">
             <span class="nav-icon">▤</span><span>阅读</span><span class="nav-count">1</span>
           </button>
           <button class="nav-item" data-view="thread" type="button">
@@ -169,20 +163,10 @@
       </section>
     </div>
 
-    <div class="modal-backdrop hidden" id="infoModal" aria-hidden="true">
-      <section class="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-        <button class="modal-close" data-close-modal="infoModal" type="button" aria-label="关闭">×</button>
-        <div class="modal-kicker"><span class="status-dot"></span> 本地模式</div>
-        <h2 id="infoTitle">判断发生在你的设备上</h2>
-        <p class="modal-copy">高亮、判断笔记和手写原始层保存在当前设备的浏览器本地存储里。AI 辅助默认关闭，打开后也只会生成追问候选，不会自动回答。</p>
-        <div class="local-points"><div><b>01</b><span>原始笔记保留，便于回看形成过程</span></div><div><b>02</b><span>判断笔记不参与自动生成</span></div><div><b>03</b><span>网络断开时仍可继续阅读和记录</span></div></div>
-      </section>
-    </div>
-
     <div class="modal-backdrop hidden" id="backupModal" aria-hidden="true">
       <section class="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
         <button class="modal-close" data-close-modal="backupModal" type="button" aria-label="关闭">×</button>
-        <div class="modal-kicker"><span class="status-dot"></span> 本地资产</div>
+        <div class="modal-kicker"><span class="ink-dot"></span> 本地资产</div>
         <h2 id="backupTitle">保存你的判断副本</h2>
         <p class="modal-copy">导出会生成一个 JSON 文件，包含高亮、判断笔记、追问卡片和 AI 开关状态。原始手写文件接入后仍会单独处理。</p>
         <div class="backup-actions">
@@ -205,6 +189,6 @@
 
     <input id="documentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=8"></script>
   </body>
 </html>
