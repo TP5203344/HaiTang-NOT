@@ -31,6 +31,16 @@ try {
   assert.equal(health.ok, true);
   assert.equal(health.database, 'sqlite');
 
+  const methodNotAllowed = await fetch(`${base}/api/health`, { method: 'DELETE' });
+  assert.equal(methodNotAllowed.status, 405);
+
+  const invalidSnapshot = await fetch(`${base}/api/snapshot`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '[]'
+  });
+  assert.equal(invalidSnapshot.status, 400);
+
   const bootstrap = await (await fetch(`${base}/api/bootstrap`)).json();
   assert.equal(bootstrap.document.id, 'doc-demo');
   assert.equal(bootstrap.notes.unprocessed.length, 1);

@@ -62,7 +62,7 @@ node smoke-test.mjs
 node integration-test.mjs
 ```
 
-`integration-test.mjs` 会在临时 SQLite 目录中启动一个隔离的后端进程，验证健康检查、种子数据、搜索、快照同步、状态更新和文档创建，测试结束后会自动清理临时数据。
+`integration-test.mjs` 会在临时 SQLite 目录中启动一个隔离的后端进程，验证健康检查、方法与请求体校验、种子数据、搜索、快照同步、状态更新和文档创建，测试结束后会自动清理临时数据。
 
 ## 全栈结构
 
