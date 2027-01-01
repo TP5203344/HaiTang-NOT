@@ -532,8 +532,13 @@ async function importDocument(file) {
     const snippet = raw.replace(/\s+/g, ' ').trim();
     if (!snippet) return showToast('这个文档没有可读取的文本');
     const title = file.name.replace(/\.(txt|md)$/i, '') || '未命名文档';
-    state.document = { title, source: '本地文本 · 刚刚', pageLabel: '文本导入' };
-    state.notes.unprocessed.unshift({ id: `h-${Date.now()}`, type: 'unprocessed', time: '刚刚', quote: snippet.slice(0, 220), content: '这段内容来自刚导入的本地文档，等待你的判断。' });
+    const documentId = `doc-${Date.now()}`;
+    state.document = { id: documentId, title, source: '本地文本 · 刚刚', pageLabel: '文本导入' };
+    state.notes = {
+      unprocessed: [{ id: `h-${documentId}`, type: 'unprocessed', time: '刚刚', quote: snippet.slice(0, 220), content: '这段内容来自刚导入的本地文档，等待你的判断。' }],
+      judgement: [],
+      questions: []
+    };
     persist();
     state.activeTab = 'unprocessed';
     switchView('reader');

@@ -50,26 +50,37 @@ try {
   assert.equal(search.results[0].id, 'j1');
 
   const snapshot = {
-    document: bootstrap.document,
+    document: { ...bootstrap.document, id: 'doc-integration', title: '集成测试工作区' },
     notes: {
-      ...bootstrap.notes,
-      judgement: bootstrap.notes.judgement.map((note, index) => index === 0 ? { ...note, status: 'settled' } : note)
+      unprocessed: [{ ...bootstrap.notes.unprocessed[0], id: 'h-integration' }],
+      judgement: bootstrap.notes.judgement.map((note, index) => ({ ...note, id: `j-integration-${index}`, status: index === 0 ? 'settled' : note.status })),
+      questions: bootstrap.notes.questions.map((note, index) => ({ ...note, id: `q-integration-${index}` }))
     },
     aiEnabled: false
   };
   const saved = await (await fetch(`${base}/api/snapshot`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot) })).json();
   assert.equal(saved.notes.judgement[0].status, 'settled');
 
-  const updated = await (await fetch(`${base}/api/notes/j1`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'open' }) })).json();
+  const activeWorkspace = await (await fetch(`${base}/api/bootstrap`)).json();
+  assert.equal(activeWorkspace.document.id, 'doc-integration');
+  assert.equal(activeWorkspace.document.title, '集成测试工作区');
+
+  const updated = await (await fetch(`${base}/api/notes/j-integration-0`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'open' }) })).json();
   assert.equal(updated.status, 'open');
 
   const created = await (await fetch(`${base}/api/documents`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '集成测试文档', quote: '测试高亮', content: '等待判断' }) })).json();
   assert.equal(created.document.title, '集成测试文档');
   assert.equal(created.notes.unprocessed.length, 1);
+  const createdWorkspace = await (await fetch(`${base}/api/bootstrap`)).json();
+  assert.equal(createdWorkspace.document.id, created.document.id);
   assert.equal(fs.existsSync(path.join(dataDirectory, 'haitang.sqlite')), true);
   console.log('海棠 integration test passed');
 } finally {
-  if (!child.killed) child.kill();
-  await new Promise(resolve => child.once('close', resolve));
+  if (child.exitCode === null) {
+    await new Promise(resolve => {
+      child.once('close', resolve);
+      child.kill();
+    });
+  }
   fs.rmSync(dataDirectory, { recursive: true, force: true, maxRetries: 4, retryDelay: 50 });
 }

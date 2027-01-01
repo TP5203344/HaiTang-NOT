@@ -42,6 +42,11 @@ const makeId = prefix => `${prefix}-${crypto.randomUUID()}`;
 const insertDocument = db.prepare('INSERT INTO documents (id, title, source, page_label, body_text, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
 const insertNote = db.prepare('INSERT INTO notes (id, document_id, type, quote, content, status, display_time, local_only, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
 const insertQuestion = db.prepare('INSERT INTO questions (id, document_id, source_note_id, content, generated_by, display_time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+const setMeta = db.prepare('INSERT OR REPLACE INTO schema_meta (key, value) VALUES (?, ?)');
+const getMeta = db.prepare('SELECT value FROM schema_meta WHERE key = ?');
+
+function setSchemaMeta(key, value) { setMeta.run(key, value); }
+function getSchemaMeta(key, fallback = '') { return getMeta.get(key)?.value || fallback; }
 
 function seedDemoData() {
   if (db.prepare('SELECT COUNT(*) AS count FROM documents').get().count > 0) return;
@@ -54,7 +59,8 @@ function seedDemoData() {
   insertQuestion.run('q1', documentId, 'h1', '作者在这里的结论，依赖了前面哪一个假设？', 'ai', '刚刚', createdAt);
   insertQuestion.run('q2', documentId, 'h1', '如果把这段论证反过来，什么情况下它仍然成立？', 'ai', '刚刚', createdAt);
   insertQuestion.run('q3', documentId, 'h1', '这条判断和你在第 12 页标记的内容之间，是支持还是张力？', 'ai', '昨天', createdAt);
-  db.prepare("INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('version', '1')").run();
+  setSchemaMeta('version', '1');
+  setSchemaMeta('active_document_id', documentId);
 }
 seedDemoData();
 
@@ -72,7 +78,10 @@ function getDocument(documentId = 'doc-demo') {
   const questions = db.prepare('SELECT id, content, display_time FROM questions WHERE document_id = ? ORDER BY created_at DESC').all(documentId).map(row => ({ id: row.id, type: 'question', time: row.display_time, content: row.content }));
   return { document: mapDocument(documentRow), notes: { unprocessed, judgement, questions } };
 }
-export function getBootstrap() { return getDocument() || { document: null, notes: { unprocessed: [], judgement: [], questions: [] } }; }
+export function getBootstrap() {
+  const activeDocumentId = getSchemaMeta('active_document_id', 'doc-demo');
+  return getDocument(activeDocumentId) || getDocument('doc-demo') || { document: null, notes: { unprocessed: [], judgement: [], questions: [] } };
+}
 function cleanString(value, fallback = '') { return typeof value === 'string' ? value.trim() : fallback; }
 function ensureDocument(documentValue = {}) {
   const id = cleanString(documentValue.id, 'doc-demo');
@@ -115,6 +124,7 @@ export function replaceSnapshot(snapshot = {}) {
       insertQuestion.run(id, documentId, null, content, 'ai', cleanString(question.time, '刚刚'), timestamp);
     }
     db.prepare('INSERT INTO cognition_events (id, document_id, event_type, payload_json, occurred_at) VALUES (?, ?, ?, ?, ?)').run(makeId('event'), documentId, 'snapshot_sync', JSON.stringify({ source: 'browser' }), timestamp);
+    setSchemaMeta('active_document_id', documentId);
     db.exec('COMMIT');
   } catch (error) { db.exec('ROLLBACK'); throw error; }
   return getDocument(documentId);
@@ -124,6 +134,7 @@ export function addDocument({ title, source = '本地文本', pageLabel = '文�
   const timestamp = now();
   insertDocument.run(documentId, cleanString(title, '未命名文档'), cleanString(source, '本地文本'), cleanString(pageLabel, '文本导入'), '', timestamp, timestamp);
   if (cleanString(quote) || cleanString(content)) insertNote.run(makeId('h'), documentId, 'unprocessed', cleanString(quote), cleanString(content, '等待你的判断。'), 'open', '刚刚', 0, timestamp, timestamp);
+  setSchemaMeta('active_document_id', documentId);
   return getDocument(documentId);
 }
 export function updateNoteStatus(noteId, status) {
