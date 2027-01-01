@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>海棠 Not · 判断的痕迹</title>
-    <link rel="stylesheet" href="styles.css?v=13" />
+    <link rel="stylesheet" href="styles.css?v=14" />
   </head>
   <body>
     <div class="intro-splash" id="introSplash" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introDescription">
@@ -58,15 +58,6 @@
           <button class="nav-item" data-view="reader" type="button">
             <span class="nav-icon">▤</span><span>阅读</span><span class="nav-count">1</span>
           </button>
-          <button class="nav-item" data-view="thread" type="button">
-            <span class="nav-icon">◎</span><span>笔记脉络</span><span class="nav-count">5</span>
-          </button>
-          <button class="nav-item" data-view="review" type="button">
-            <span class="nav-icon">◷</span><span>慢回顾</span><span class="nav-count">3</span>
-          </button>
-          <button class="nav-item" data-view="uncertainty" type="button">
-            <span class="nav-icon">◌</span><span>悬而未决</span><span class="nav-count" id="uncertaintyCount">2</span>
-          </button>
         </nav>
 
         <div class="sidebar-section">
@@ -115,7 +106,13 @@
                 <span id="zoomLabel">100%</span>
                 <button class="toolbar-button" id="zoomIn" type="button">＋</button>
                 <span class="toolbar-divider"></span>
-                <button class="toolbar-button quiet" id="focusMode" type="button">专注</button>
+              <button class="toolbar-button quiet" id="focusMode" type="button">专注</button>
+              <div class="reader-panel-switcher" role="tablist" aria-label="阅读工作区">
+                <button class="toolbar-button panel-tab active" data-reader-panel="notes" type="button" role="tab">笔记</button>
+                <button class="toolbar-button panel-tab" data-reader-panel="thread" type="button" role="tab">脉络</button>
+                <button class="toolbar-button panel-tab" data-reader-panel="review" type="button" role="tab">回顾</button>
+                <button class="toolbar-button panel-tab" data-reader-panel="uncertainty" type="button" role="tab">悬而未决</button>
+              </div>
               </div>
             </div>
 
@@ -142,20 +139,11 @@
             <div class="notes-header">
               <div>
                 <div class="notes-eyebrow">这份文档</div>
-                <h2>笔记空间</h2>
+                <h2 id="readerPanelTitle">笔记空间</h2>
               </div>
               <button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button>
             </div>
-            <div class="notes-tabs" role="tablist">
-              <button class="notes-tab active" data-tab="unprocessed" type="button" role="tab" aria-selected="true">未消化 <span id="unprocessedCount">1</span></button>
-              <button class="notes-tab" data-tab="judgement" type="button" role="tab" aria-selected="false">判断笔记 <span id="judgementCount">2</span></button>
-              <button class="notes-tab" data-tab="questions" type="button" role="tab" aria-selected="false">追问 <span id="questionCount">3</span></button>
-            </div>
-            <div class="notes-scroll" id="notesScroll"></div>
-            <div class="notes-footer">
-              <button class="new-judgement" id="newJudgement" type="button"><span>＋</span> 写一条判断笔记</button>
-              <div class="notes-footnote"><span class="ink-dot"></span> 判断笔记只能由你写下</div>
-            </div>
+            <div id="readerPanelContent"></div>
           </aside>
         </div>
       </main>
@@ -231,8 +219,10 @@
       </section>
     </div>
 
-    <input id="documentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
+    <input id="documentInput" type="file" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,text/plain,text/markdown,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
 
-    <script src="app.js?v=13"></script>
+    <script src="vendor/mammoth.browser.min.js"></script>
+    <script src="vendor/xlsx.full.min.js"></script>
+    <script src="app.js?v=14"></script>
   </body>
 </html>

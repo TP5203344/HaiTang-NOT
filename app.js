@@ -5,6 +5,8 @@ const state = {
   syncEnabled: true,
   zoom: 100,
   selectedHighlight: 'h1',
+  readerPanel: 'notes',
+  recording: false,
   documents: [],
   document: { id: 'doc-demo', title: 'AI时代的判断力', source: '研究札记 · 2026.12.30', pageLabel: '第 3 页，共 8 页', bodyText: '' },
   notes: {
@@ -26,6 +28,7 @@ const state = {
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const noteTypeByBucket = { unprocessed: 'unprocessed', judgement: 'judgement', questions: 'question' };
+const supportedFileKinds = new Set(['txt', 'md', 'pdf', 'doc', 'docx', 'xls', 'xlsx']);
 
 function normalizeNote(note, bucket, index) {
   if (!note || typeof note !== 'object') return null;
@@ -95,9 +98,16 @@ function syncDocumentRow() {
   const icon = $('.document-icon', row);
   const title = $('.document-copy strong', row);
   const meta = $('.document-copy small', row);
-  if (icon) icon.textContent = state.document.source.includes('文本') ? 'TXT' : 'PDF';
+  if (icon) icon.textContent = documentTypeLabel(state.document.source);
   if (title) title.textContent = state.document.title;
   if (meta) meta.textContent = state.document.pageLabel;
+}
+
+function documentTypeLabel(source = '') {
+  if (source.includes('PDF')) return 'PDF';
+  if (source.includes('Word')) return 'DOC';
+  if (source.includes('Excel')) return 'XLS';
+  return 'TXT';
 }
 
 function runIntroAnimation() {
@@ -151,6 +161,12 @@ function showToast(message) {
 let remoteReady = false;
 let remoteSyncTimer = 0;
 let searchRequestId = 0;
+let pdfModulePromise = null;
+let mediaRecorder = null;
+let mediaStream = null;
+let recordedChunks = [];
+let recordingTimer = 0;
+let recordingStartedAt = 0;
 
 function setSyncStatus(label, online = false) {
   const status = $('#syncStatus');
@@ -428,41 +444,27 @@ function openModal(id) { const modal = $(`#${id}`); if (!modal) return; modal.cl
 function closeModal(id) { const modal = $(`#${id}`); if (!modal) return; modal.classList.add('hidden'); modal.setAttribute('aria-hidden', 'true'); }
 
 function renderStartView() {
-  const unprocessedCount = state.notes.unprocessed.length;
-  const openJudgementCount = state.notes.judgement.filter(note => note.status !== 'settled').length;
-  const questionCount = state.notes.questions.length;
-  const documentTitle = escapeHTML(state.document.title);
-  return `<section class="start-view" aria-labelledby="startTitle">
-    <div class="start-hero">
-      <div class="start-hero-copy">
-        <div class="start-eyebrow">BEGONIA NOT · 判断的痕迹</div>
-        <h1 id="startTitle">先停下来，<em>再形成判断。</em></h1>
-        <p>海棠 Not 为那些还没有想清楚的地方留出空间。打开一篇文档，从一处停留开始，慢慢写下属于你的判断。</p>
-        <div class="start-actions"><button class="start-primary" type="button" data-start-action="reader">继续阅读</button><button class="start-secondary" type="button" data-start-action="document">添加文档</button></div>
-        <div class="start-note"><span class="start-note-mark">◌</span><span>AI 可以帮助你提出问题，判断仍然由你写下。</span></div>
-      </div>
-      <div class="start-visual" aria-label="海棠 Not 的阅读、判断和回看流程">
-        <div class="start-visual-glow"></div>
-        <div class="start-orbit orbit-one"></div><div class="start-orbit orbit-two"></div>
-        <div class="start-visual-card start-visual-card-main"><span class="start-card-label">正在形成</span><strong>我还不知道，<br />但我愿意再看一遍。</strong><span class="start-card-line"></span><small>判断笔记 · 刚刚</small></div>
-        <div class="start-visual-card start-visual-card-mini"><span>悬而未决</span><b>02</b></div>
-        <div class="start-visual-caption"><span class="caption-dot"></span>停留 · 写下 · 回看</div>
-      </div>
+  const documentTitle = escapeHTML(state.document.title || '未命名文档');
+  return `<section class="start-view draft-paper-view" aria-labelledby="startTitle">
+    <div class="draft-floating-toolbar" role="toolbar" aria-label="草稿纸工具栏">
+      <div class="draft-toolbar-brand"><span class="draft-toolbar-mark">海</span><strong>海棠 Not</strong><small>草稿纸</small></div>
+      <div class="draft-toolbar-actions"><button class="toolbar-button" type="button" data-start-action="reader">打开阅读</button><button class="toolbar-button primary" type="button" data-start-action="document">添加文档</button></div>
     </div>
-    <div class="start-section-head"><div><div class="start-section-kicker">今天从哪里开始</div><h2>给思考一个入口</h2></div><span class="start-section-hint">不追求完成，只保留下一步</span></div>
-    <div class="start-entry-grid">
-      <button class="start-entry-card entry-reading" type="button" data-start-action="reader"><span class="entry-icon">▤</span><span class="entry-copy"><strong>继续阅读</strong><small>${documentTitle}</small></span><span class="entry-arrow">→</span></button>
-      <button class="start-entry-card entry-uncertainty" type="button" data-start-action="uncertainty"><span class="entry-icon">◌</span><span class="entry-copy"><strong>看看悬而未决</strong><small>${openJudgementCount} 条判断还在生长</small></span><span class="entry-arrow">→</span></button>
-      <button class="start-entry-card entry-judgement" type="button" data-start-action="judgement"><span class="entry-icon">✎</span><span class="entry-copy"><strong>写下一条判断</strong><small>把此刻的想法留在这里</small></span><span class="entry-arrow">→</span></button>
-    </div>
-    <div class="start-lower-grid">
-      <article class="start-document-panel"><div class="start-panel-top"><span class="start-section-kicker">最近停留</span><span class="start-status">● 已保存</span></div><h3>${documentTitle}</h3><p>第 3 页 · 4 个标记 · 上次阅读 14 分钟前</p><button class="start-text-action" type="button" data-start-action="reader">回到上次停留 <span>→</span></button></article>
-      <article class="start-principle-panel"><span class="start-section-kicker">海棠 Not 的小原则</span><p>“不把高亮直接变成答案，先让它在心里停留一会儿。”</p><div class="start-principle-footer"><span>未消化 ${unprocessedCount}</span><span>追问 ${questionCount}</span><span>判断 ${state.notes.judgement.length}</span></div></article>
-    </div>
+    <article class="draft-sheet" aria-label="海棠 Not 草稿纸">
+      <div class="draft-sheet-meta"><span>今日草稿</span><span>${documentTitle}</span></div>
+      <div class="draft-sheet-lines" aria-hidden="true"></div>
+      <div class="draft-sheet-copy"><span class="draft-sheet-kicker">一处停留</span><h1 id="startTitle">把还没想清楚的地方，<em>留在纸上。</em></h1><p>从当前文档开始，写下你真正想保留的那一句。海棠不会替你完成判断。</p><button class="draft-start-button" type="button" data-start-action="reader">在阅读中开始书写 <span>→</span></button></div>
+      <div class="draft-sheet-footer"><span>未消化 ${state.notes.unprocessed.length}</span><span>判断 ${state.notes.judgement.length}</span><span>追问 ${state.notes.questions.length}</span></div>
+    </article>
+    <div class="recording-bar" role="toolbar" aria-label="本地录音工具栏"><div class="recording-copy"><span class="recording-dot" id="recordingDot"></span><div><strong id="recordingStatus">录音停在这里</strong><small>录音只保存在当前设备，结束后可下载为音频文件</small></div></div><button class="recording-button" id="recordButton" type="button">开始录音</button></div>
   </section>`;
 }
 
 function switchView(view) {
+  if (['thread', 'review', 'uncertainty'].includes(view)) {
+    state.readerPanel = view;
+    view = 'reader';
+  }
   state.activeView = view;
   syncNavigation(view);
   syncTopbar(view);
@@ -501,15 +503,60 @@ function switchView(view) {
 
 const graphMarkup = `<svg viewBox="0 0 650 365" role="img" aria-label="笔记关系图"><line class="graph-edge" x1="145" y1="95" x2="326" y2="172"/><line class="graph-edge tension" x1="326" y1="172" x2="500" y2="106"/><line class="graph-edge" x1="326" y1="172" x2="458" y2="280"/><line class="graph-edge" x1="145" y1="95" x2="196" y2="280"/><g class="graph-node" transform="translate(145 95)"><circle r="42" fill="#fff8dc" stroke="#e3bd5b"/><text class="node-label" text-anchor="middle" y="-3">未消化</text><text text-anchor="middle" y="13">高亮 · 01</text></g><g class="graph-node" transform="translate(326 172)"><circle r="52" fill="#fff1f4" stroke="#d77889"/><text class="node-label" text-anchor="middle" y="-3">我的判断</text><text text-anchor="middle" y="13">保留不顺畅</text></g><g class="graph-node" transform="translate(500 106)"><circle r="45" fill="#f1f0fb" stroke="#aaa7d9"/><text class="node-label" text-anchor="middle" y="-3">追问</text><text text-anchor="middle" y="13">依赖哪一假设？</text></g><g class="graph-node" transform="translate(458 280)"><circle r="45" fill="#fff1f4" stroke="#d77889"/><text class="node-label" text-anchor="middle" y="-3">我的判断</text><text text-anchor="middle" y="13">问题不是答案</text></g><g class="graph-node" transform="translate(196 280)"><circle r="37" fill="#f7f8fa" stroke="#cfd5dc"/><text class="node-label" text-anchor="middle" y="-3">未归类</text><text text-anchor="middle" y="13">高亮 · 02</text></g><text x="399" y="128" fill="#bf6675" font-size="10">张力候选</text></svg>`;
 
-const readerWorkspaceMarkup = `<section class="reader-column" aria-label="文档阅读区"><div class="reader-toolbar"><div class="reader-title-group"><div class="doc-eyebrow">研究札记 · 2026.12.30</div><h1>AI时代的判断力</h1><div class="doc-meta"><span>第 3 页，共 8 页</span><span class="dot-divider">·</span><span>上次阅读 14 分钟前</span></div></div><div class="reader-controls"><button class="toolbar-button" id="zoomOut" type="button">−</button><span id="zoomLabel">100%</span><button class="toolbar-button" id="zoomIn" type="button">＋</button><span class="toolbar-divider"></span><button class="toolbar-button quiet" id="focusMode" type="button">专注</button></div></div><div class="reader-canvas" id="readerCanvas"><div class="paper" id="paper"><div class="paper-kicker">第二章　把答案放远一点</div><h2>真正稀缺的不是笔记，而是判断的痕迹</h2><p class="lead">AI 正在把总结、分类和问答变成默认动作。于是，工具越来越擅长替我们整理已经知道的东西，却很少为那些还没有想清楚的地方留下空间。</p><p>判断力的形成，往往发生在不顺畅的地方。读到一段论证时停下来，怀疑一个前提；把两条看似无关的批注放在一起，发现它们之间有张力；决定一条高亮并不值得保留。这些动作很慢，却是知识真正变成自己的时刻。</p><div class="pull-quote"><span class="quote-mark">“</span><span>如果把 AI 关掉之后，你仍然愿意打开它，这才是一个笔记工具的长期价值。</span></div><p>因此，海棠 Not 不把高亮直接变成摘要，也不替用户完成判断。每一条新高亮都会先停留在<span class="text-highlight" data-highlight="h1">“已标记，未消化”</span>的状态。用户可以在下一次阅读时把它拉入笔记空间，写下它为什么值得留下。</p><p>AI 可以帮助我们提出更好的问题。它可以提醒：这个结论依赖了哪一个假设？它和你在前一页写下的判断之间，是支持还是张力？问题会停留在卡片上，答案仍然需要由人自己慢慢写出来。</p><div class="page-note"><span class="page-note-line"></span><span>海棠 Not 阅读样章 · 试用文档</span></div><div class="page-number">03</div></div></div><div class="reader-hint"><span class="hint-dot"></span> 选中一段文字后，可以保留高亮或写下判断</div></section><aside class="notes-rail" aria-label="笔记面板"><div class="notes-header"><div><div class="notes-eyebrow">这份文档</div><h2>笔记空间</h2></div><button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button></div><div class="notes-tabs" role="tablist"><button class="notes-tab active" data-tab="unprocessed" type="button" role="tab">未消化 <span id="unprocessedCount">1</span></button><button class="notes-tab" data-tab="judgement" type="button" role="tab">判断笔记 <span id="judgementCount">2</span></button><button class="notes-tab" data-tab="questions" type="button" role="tab">追问 <span id="questionCount">3</span></button></div><div class="notes-scroll" id="notesScroll"></div><div class="notes-footer"><button class="new-judgement" id="newJudgement" type="button"><span>＋</span> 写一条判断笔记</button><div class="notes-footnote"><span class="ink-dot"></span> 判断笔记只能由你写下</div></div></aside>`;
+const readerWorkspaceMarkup = `<section class="reader-column" aria-label="文档阅读区"><div class="reader-toolbar"><div class="reader-title-group"><div class="doc-eyebrow">研究札记 · 2026.12.30</div><h1>AI时代的判断力</h1><div class="doc-meta"><span>第 3 页，共 8 页</span><span class="dot-divider">·</span><span>上次阅读 14 分钟前</span></div></div><div class="reader-controls"><button class="toolbar-button" id="zoomOut" type="button">−</button><span id="zoomLabel">100%</span><button class="toolbar-button" id="zoomIn" type="button">＋</button><span class="toolbar-divider"></span><button class="toolbar-button quiet" id="focusMode" type="button">专注</button><div class="reader-panel-switcher" role="tablist" aria-label="阅读工作区"><button class="toolbar-button panel-tab active" data-reader-panel="notes" type="button" role="tab">笔记</button><button class="toolbar-button panel-tab" data-reader-panel="thread" type="button" role="tab">脉络</button><button class="toolbar-button panel-tab" data-reader-panel="review" type="button" role="tab">回顾</button><button class="toolbar-button panel-tab" data-reader-panel="uncertainty" type="button" role="tab">悬而未决</button></div></div></div><div class="reader-canvas" id="readerCanvas"><div class="paper" id="paper"><div class="paper-kicker">第二章　把答案放远一点</div><h2>真正稀缺的不是笔记，而是判断的痕迹</h2><p class="lead">AI 正在把总结、分类和问答变成默认动作。于是，工具越来越擅长替我们整理已经知道的东西，却很少为那些还没有想清楚的地方留下空间。</p><p>判断力的形成，往往发生在不顺畅的地方。读到一段论证时停下来，怀疑一个前提；把两条看似无关的批注放在一起，发现它们之间有张力；决定一条高亮并不值得保留。这些动作很慢，却是知识真正变成自己的时刻。</p><div class="pull-quote"><span class="quote-mark">“</span><span>如果把 AI 关掉之后，你仍然愿意打开它，这才是一个笔记工具的长期价值。</span></div><p>因此，海棠 Not 不把高亮直接变成摘要，也不替用户完成判断。每一条新高亮都会先停留在<span class="text-highlight" data-highlight="h1">“已标记，未消化”</span>的状态。用户可以在下一次阅读时把它拉入笔记空间，写下它为什么值得留下。</p><p>AI 可以帮助我们提出更好的问题。它可以提醒：这个结论依赖了哪一个假设？它和你在前一页写下的判断之间，是支持还是张力？问题会停留在卡片上，答案仍然需要由人自己慢慢写出来。</p><div class="page-note"><span class="page-note-line"></span><span>海棠阅读样章 · 试用文档</span></div><div class="page-number">03</div></div></div><div class="reader-hint"><span class="hint-dot"></span> 选中一段文字后，可以保留高亮或写下判断</div></section><aside class="notes-rail" aria-label="阅读工作区面板"><div class="notes-header"><div><div class="notes-eyebrow">这份文档</div><h2 id="readerPanelTitle">笔记空间</h2></div><button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button></div><div id="readerPanelContent"></div></aside>`;
 
-function bindReaderWorkspace() {
-  $$('.notes-tab').forEach(tab => tab.addEventListener('click', () => {
-    state.activeTab = tab.dataset.tab;
+function renderNotesPanel() {
+  return `<div class="notes-tabs" role="tablist"><button class="notes-tab active" data-tab="unprocessed" type="button" role="tab" aria-selected="true">未消化 <span id="unprocessedCount">${state.notes.unprocessed.length}</span></button><button class="notes-tab" data-tab="judgement" type="button" role="tab" aria-selected="false">判断笔记 <span id="judgementCount">${state.notes.judgement.length}</span></button><button class="notes-tab" data-tab="questions" type="button" role="tab" aria-selected="false">追问 <span id="questionCount">${state.notes.questions.length}</span></button></div><div class="notes-scroll" id="notesScroll"></div><div class="notes-footer"><button class="new-judgement" id="newJudgement" type="button"><span>＋</span> 写一条判断笔记</button><div class="notes-footnote"><span class="ink-dot"></span> 判断笔记只能由你写下</div></div>`;
+}
+
+function renderThreadPanel() {
+  return `<div class="embedded-panel thread-panel"><div class="embedded-panel-kicker">原始序列 · 人的判断</div><h3>笔记脉络</h3><p>未归类不是缺陷，它是认知此刻的真实状态。</p><div class="embedded-graph">${graphMarkup}</div><div class="embedded-panel-note">每一条连接都由你确认，未消化的高亮会一直保留。</div></div>`;
+}
+
+function renderReviewPanel() {
+  return `<div class="embedded-panel review-panel"><div class="embedded-panel-kicker">间隔回看 · 只带回重要的地方</div><h3>慢回顾</h3><p>你曾经认真停留过的地方，值得再次被看见。</p><div class="embedded-review-list"><article><small>来自 2 天前</small><strong>我需要把“不顺畅”保留下来</strong><span>上次你在这条判断上停留了 4 分 12 秒。现在还认同吗？</span><button class="pill-button" type="button" data-jump-reader>重新阅读</button></article><article><small>来自 5 天前</small><strong>问题卡片的价值不在答案</strong><span>看看这条判断和今天的阅读之间，是否出现了新的关系。</span><button class="pill-button" type="button" data-jump-reader>带回阅读</button></article></div></div>`;
+}
+
+function renderUncertaintyPanel() {
+  const notes = state.notes.judgement.filter(note => note.status !== 'settled');
+  const cards = notes.length ? notes.map(note => `<article class="embedded-uncertainty-card"><span class="uncertainty-chip">悬而未决</span><small>${escapeHTML(note.time)}</small><p>“${escapeHTML(note.quote || '来自阅读中的一处停留')}”</p><strong>${escapeHTML(note.content)}</strong><div><button class="pill-button" type="button" data-uncertainty-action="evolution" data-id="${escapeHTML(note.id)}">查看演化</button><button class="pill-button settle" type="button" data-uncertainty-action="settle" data-id="${escapeHTML(note.id)}">标为已核对</button></div></article>`).join('') : '<div class="embedded-empty"><div class="empty-icon">◌</div><strong>现在没有需要急着回答的事</strong><span>新的判断会先停留在这里。</span></div>';
+  return `<div class="embedded-panel uncertainty-panel"><div class="embedded-panel-kicker">给“我不知道”留一块地方</div><h3>悬而未决</h3><p>它们不需要马上变成结论，可以在下一次阅读中重新打开。</p><div class="embedded-uncertainty-list">${cards}</div></div>`;
+}
+
+function syncReaderPanelTabs() {
+  $$('.panel-tab').forEach(tab => {
+    const active = tab.dataset.readerPanel === state.readerPanel;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+}
+
+function renderReaderPanel(panel = state.readerPanel) {
+  const content = $('#readerPanelContent');
+  if (!content) return;
+  state.readerPanel = ['notes', 'thread', 'review', 'uncertainty'].includes(panel) ? panel : 'notes';
+  const title = $('#readerPanelTitle');
+  if (title) title.textContent = state.readerPanel === 'notes' ? '笔记空间' : state.readerPanel === 'thread' ? '笔记脉络' : state.readerPanel === 'review' ? '慢回顾' : '悬而未决';
+  content.innerHTML = state.readerPanel === 'notes' ? renderNotesPanel() : state.readerPanel === 'thread' ? renderThreadPanel() : state.readerPanel === 'review' ? renderReviewPanel() : renderUncertaintyPanel();
+  syncReaderPanelTabs();
+  if (state.readerPanel === 'notes') {
+    $$('.notes-tab', content).forEach(tab => tab.addEventListener('click', () => {
+      state.activeTab = tab.dataset.tab;
+      syncNoteTabs();
+      renderNotes();
+    }));
+    $('#newJudgement')?.addEventListener('click', () => openJudgementComposer());
     syncNoteTabs();
     renderNotes();
+  }
+  $$('[data-uncertainty-action]', content).forEach(button => button.addEventListener('click', () => {
+    if (button.dataset.uncertaintyAction === 'evolution') openEvolution(button.dataset.id);
+    if (button.dataset.uncertaintyAction === 'settle') { toggleJudgementStatus(button.dataset.id); renderReaderPanel('uncertainty'); }
   }));
-  $('#newJudgement')?.addEventListener('click', () => openJudgementComposer());
+  $$('[data-jump-reader]', content).forEach(button => button.addEventListener('click', () => renderReaderPanel('notes')));
+}
+
+function bindReaderWorkspace() {
   $$('.text-highlight').forEach(highlight => highlight.addEventListener('click', () => {
     state.selectedHighlight = highlight.dataset.highlight;
     showToast('已选中这条高亮。你可以在右侧把它写成判断或请求追问');
@@ -517,9 +564,9 @@ function bindReaderWorkspace() {
   $('#zoomIn')?.addEventListener('click', () => setZoom(10));
   $('#zoomOut')?.addEventListener('click', () => setZoom(-10));
   $('#focusMode')?.addEventListener('click', toggleFocusMode);
+  $$('.panel-tab').forEach(tab => tab.addEventListener('click', () => renderReaderPanel(tab.dataset.readerPanel)));
   applyDocumentState();
-  syncNoteTabs();
-  renderNotes();
+  renderReaderPanel(state.readerPanel);
 }
 
 function setZoom(delta) {
@@ -532,6 +579,67 @@ function setZoom(delta) {
 function toggleFocusMode() {
   document.body.classList.toggle('focus-mode');
   showToast(document.body.classList.contains('focus-mode') ? '已进入专注模式，再按一次可恢复侧栏' : '已退出专注模式');
+}
+
+function updateRecordingUI() {
+  const button = $('#recordButton');
+  const status = $('#recordingStatus');
+  const dot = $('#recordingDot');
+  if (!button || !status || !dot) return;
+  button.textContent = state.recording ? '停止并下载' : '开始录音';
+  status.textContent = state.recording ? `正在录音 · ${Math.floor((Date.now() - recordingStartedAt) / 1000)} 秒` : '录音停在这里';
+  dot.classList.toggle('is-recording', state.recording);
+}
+
+function finishRecording() {
+  if (!mediaRecorder) return;
+  const recorder = mediaRecorder;
+  recorder.onstop = () => {
+    const blob = new Blob(recordedChunks, { type: recorder.mimeType || 'audio/webm' });
+    if (blob.size) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `海棠-Not-录音-${new Date().toISOString().slice(0, 10)}.webm`;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
+      showToast('录音已下载到当前设备');
+    }
+    mediaStream?.getTracks().forEach(track => track.stop());
+    mediaStream = null;
+    mediaRecorder = null;
+    recordedChunks = [];
+    state.recording = false;
+    clearInterval(recordingTimer);
+    updateRecordingUI();
+  };
+  recorder.stop();
+}
+
+async function toggleRecording() {
+  if (state.recording && mediaRecorder) {
+    finishRecording();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return showToast('当前浏览器不支持本地录音');
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recordedChunks = [];
+    mediaRecorder = new MediaRecorder(mediaStream);
+    mediaRecorder.ondataavailable = event => { if (event.data.size) recordedChunks.push(event.data); };
+    mediaRecorder.start();
+    state.recording = true;
+    recordingStartedAt = Date.now();
+    updateRecordingUI();
+    recordingTimer = window.setInterval(updateRecordingUI, 1000);
+  } catch (_) {
+    mediaStream?.getTracks().forEach(track => track.stop());
+    mediaStream = null;
+    showToast('无法访问麦克风，请检查浏览器权限');
+  }
 }
 
 function exportLocalData() {
@@ -681,7 +789,7 @@ function renderDocumentPicker() {
     list.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">○</div><strong>没有匹配的文档</strong><span>换一个标题或来源关键词试试。</span></div>';
     return;
   }
-  list.innerHTML = filtered.map(document => `<button class="document-option ${document.id === state.document.id ? 'active' : ''}" type="button" data-document-id="${escapeHTML(document.id)}"><span class="document-option-icon">${document.source?.includes('文本') ? 'TXT' : 'PDF'}</span><span class="document-option-copy"><strong>${escapeHTML(document.title)}</strong><small>${escapeHTML(document.pageLabel || '未标注页数')} · 未消化 ${Number(document.unprocessedCount) || 0} · 判断 ${Number(document.judgementCount) || 0} · 追问 ${Number(document.questionCount) || 0}</small></span><span class="document-option-mark">${document.id === state.document.id ? '当前' : '打开'}</span></button>`).join('');
+  list.innerHTML = filtered.map(document => `<button class="document-option ${document.id === state.document.id ? 'active' : ''}" type="button" data-document-id="${escapeHTML(document.id)}"><span class="document-option-icon">${documentTypeLabel(document.source)}</span><span class="document-option-copy"><strong>${escapeHTML(document.title)}</strong><small>${escapeHTML(document.pageLabel || '未标注页数')} · 未消化 ${Number(document.unprocessedCount) || 0} · 判断 ${Number(document.judgementCount) || 0} · 追问 ${Number(document.questionCount) || 0}</small></span><span class="document-option-mark">${document.id === state.document.id ? '当前' : '打开'}</span></button>`).join('');
   $$('.document-option', list).forEach(button => button.addEventListener('click', () => selectDocument(button.dataset.documentId)));
 }
 
@@ -722,28 +830,86 @@ async function selectDocument(documentId) {
   }
 }
 
+function fileKind(file) {
+  const extension = file?.name?.split('.').pop()?.toLowerCase() || '';
+  return supportedFileKinds.has(extension) ? extension : '';
+}
+
+function fileTitle(file) {
+  return file.name.replace(/\.(txt|md|pdf|doc|docx|xls|xlsx)$/i, '') || '未命名文档';
+}
+
+async function extractPdfText(file) {
+  pdfModulePromise ||= import(new URL('vendor/pdf.min.mjs', window.location.href).href);
+  const pdfjs = await pdfModulePromise;
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', window.location.href).href;
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const pages = [];
+  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+    const page = await pdf.getPage(pageNumber);
+    const content = await page.getTextContent();
+    pages.push(content.items.map(item => item.str || '').join(' ').replace(/\s+/g, ' ').trim());
+  }
+  const text = pages.filter(Boolean).join('\n\n');
+  if (!text) throw new Error('PDF 没有可提取文字，可能是扫描件');
+  return { text, pageLabel: `PDF · ${pdf.numPages} 页`, sourceLabel: '本地 PDF' };
+}
+
+async function extractWordText(file) {
+  if (!window.mammoth) throw new Error('Word 解析器还没有加载完成，请刷新页面后重试');
+  if (file.name.toLowerCase().endsWith('.doc')) throw new Error('旧版 .doc 暂不支持，请另存为 .docx 后导入');
+  const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+  const text = result.value.replace(/\r\n/g, '\n').trim();
+  if (!text) throw new Error('Word 文档没有可读取的文字');
+  return { text, pageLabel: 'Word · 文档', sourceLabel: '本地 Word' };
+}
+
+async function extractExcelText(file) {
+  if (!window.XLSX) throw new Error('Excel 解析器还没有加载完成，请刷新页面后重试');
+  const workbook = window.XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
+  const blocks = workbook.SheetNames.map(sheetName => {
+    const rows = window.XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, raw: false, defval: '' });
+    const lines = rows.map(row => row.map(cell => String(cell)).join('\t')).join('\n').trim();
+    return `【工作表：${sheetName}】\n${lines}`;
+  }).filter(block => block.trim());
+  const text = blocks.join('\n\n').trim();
+  if (!text) throw new Error('Excel 文件没有可读取的单元格内容');
+  return { text, pageLabel: `Excel · ${workbook.SheetNames.length} 个工作表`, sourceLabel: '本地 Excel' };
+}
+
+async function extractImportedFile(file) {
+  const kind = fileKind(file);
+  if (!kind) throw new Error('暂不支持这个文件类型，请选择 TXT、Markdown、PDF、Word 或 Excel 文件');
+  if (kind === 'txt' || kind === 'md') {
+    const text = (await file.text()).replace(/\r\n/g, '\n').trim();
+    if (!text) throw new Error('这个文档没有可读取的文本');
+    return { text, pageLabel: '文本导入', sourceLabel: '本地文本' };
+  }
+  if (kind === 'pdf') return extractPdfText(file);
+  if (kind === 'doc' || kind === 'docx') return extractWordText(file);
+  return extractExcelText(file);
+}
+
 async function importDocument(file) {
   if (!file) return;
   try {
-    const raw = await file.text();
-    const snippet = raw.replace(/\s+/g, ' ').trim();
-    if (!snippet) return showToast('这个文档没有可读取的文本');
-    const title = file.name.replace(/\.(txt|md)$/i, '') || '未命名文档';
+    const extracted = await extractImportedFile(file);
+    const snippet = extracted.text.replace(/\s+/g, ' ').trim();
+    const title = fileTitle(file);
     const documentId = `doc-${Date.now()}`;
-    state.document = { id: documentId, title, source: '本地文本 · 刚刚', pageLabel: '文本导入', bodyText: raw };
+    state.document = { id: documentId, title, source: `${extracted.sourceLabel} · ${file.name}`, pageLabel: extracted.pageLabel, bodyText: extracted.text };
     state.notes = {
-      unprocessed: [{ id: `h-${documentId}`, type: 'unprocessed', time: '刚刚', quote: snippet.slice(0, 220), content: '这段内容来自刚导入的本地文档，等待你的判断。' }],
+      unprocessed: [{ id: `h-${documentId}`, type: 'unprocessed', time: '刚刚', quote: snippet.slice(0, 220), content: `这段内容来自刚导入的${extracted.sourceLabel.replace('本地 ', '')}，等待你的判断。` }],
       judgement: [],
       questions: []
     };
     persist();
     state.activeTab = 'unprocessed';
+    state.readerPanel = 'notes';
     switchView('reader');
-    $$('.notes-tab').forEach(tab => tab.classList.toggle('active', tab.dataset.tab === state.activeTab));
-    renderNotes();
     showToast(`已导入“${title}”，第一处文本已放入未消化`);
-  } catch (_) {
-    showToast('无法读取这个文本文件');
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : '无法读取这个文件');
   }
 }
 
@@ -812,6 +978,7 @@ function bindGlobal() {
     }
   });
   document.addEventListener('click', event => { if (event.target.closest('#noteMenu')) showToast('笔记空间保持原始顺序，暂不自动归类'); });
+  document.addEventListener('click', event => { if (event.target.closest('#recordButton')) toggleRecording(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('focus-mode') && !$$('.modal-backdrop:not(.hidden)').length) toggleFocusMode(); });
   bindReaderWorkspace();
   syncToggleState();

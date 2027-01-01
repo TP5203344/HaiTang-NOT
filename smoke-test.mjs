@@ -8,7 +8,7 @@ const css = read('styles.css');
 const db = read('db.mjs');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 
-for (const id of ['aiToggle', 'syncToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'uncertaintyCount', 'exportMarkdown']) {
+for (const id of ['aiToggle', 'syncToggle', 'readerPanelContent', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'exportMarkdown']) {
   assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
 }
 assert.match(html, /id="introSplash"/);
@@ -32,7 +32,17 @@ assert.match(js, /data-action="copy-citation"/);
 assert.match(js, /event\.key\.toLowerCase\(\) === 'k'/);
 assert.match(js, /state\.syncEnabled/);
 assert.match(js, /setSyncStatus\('本地草稿 · 仅本地'/);
+assert.match(js, /id="notesScroll"/);
+assert.match(js, /id="recordButton"/);
+assert.match(js, /data-reader-panel="thread"/);
+assert.match(js, /extractPdfText\(/);
+assert.match(js, /extractWordText\(/);
+assert.match(js, /extractExcelText\(/);
+assert.doesNotMatch(html, /data-view="thread"|data-view="review"|data-view="uncertainty"/);
 assert.match(css, /\.sync-preference/);
+for (const vendorFile of ['vendor/mammoth.browser.min.js', 'vendor/xlsx.full.min.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/LICENSES.md']) {
+  assert.equal(fs.existsSync(new URL(`./${vendorFile}`, import.meta.url)), true, `missing vendor asset ${vendorFile}`);
+}
 assert.match(js, /id="startTitle"/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
 assert.match(css, /\.focus-mode \.sidebar/);
