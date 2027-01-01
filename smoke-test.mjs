@@ -14,6 +14,7 @@ for (const id of ['aiToggle', 'syncToggle', 'readerPanelContent', 'questionModal
 assert.match(html, /id="introSplash"/);
 assert.match(html, /id="skipIntro"/);
 assert.match(html, /id="syncStatus"/);
+assert.match(html, /accept="[^"]*\.pdf[^"]*\.docx[^"]*\.xlsx/);
 assert.match(html, /class="intro-cinema-frame"/);
 assert.match(html, /class="intro-cinema-mark"/);
 assert.match(html, /class="intro-cinema-status"/);
