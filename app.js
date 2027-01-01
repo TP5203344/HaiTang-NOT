@@ -291,6 +291,7 @@ function renderNotes() {
       ${note.quote ? `<p class="note-quote">${escapeHTML(note.quote)}</p>` : ''}
       <p class="note-content">${escapeHTML(note.content)}</p>
       ${actionMarkup}
+      <div class="card-actions"><button class="text-button" data-action="copy-citation" data-id="${noteId}" type="button">复制引用</button></div>
     </article>`;
   }).join('');
 
@@ -305,6 +306,7 @@ function handleNoteAction(event) {
   if (action === 'questions') requestQuestions(id);
   if (action === 'evolution') openEvolution(id);
   if (action === 'toggle-status') toggleJudgementStatus(id);
+  if (action === 'copy-citation') copyCitation(id);
   if (action === 'review-question') {
     showToast('已把这条追问带回到阅读页');
     switchView('reader');
@@ -507,6 +509,61 @@ function exportLocalData() {
   showToast('本地判断数据已导出');
 }
 
+function exportMarkdown() {
+  const documentTitle = state.document.title || '未命名文档';
+  const lines = [
+    `# ${documentTitle}`,
+    '',
+    `> 来源：${state.document.source || '本地文本'}`,
+    `> 页面：${state.document.pageLabel || '未标注'}`,
+    '',
+    '## 正文',
+    '',
+    state.document.bodyText || '当前文档没有保存正文。',
+    '',
+    '## 未消化高亮',
+    '',
+    ...(state.notes.unprocessed.length ? state.notes.unprocessed.flatMap(note => [`> ${note.quote || note.content}`, '', note.content, '']) : ['暂无未消化高亮', '']),
+    '## 判断笔记',
+    '',
+    ...(state.notes.judgement.length ? state.notes.judgement.flatMap(note => [`### ${note.status === 'settled' ? '已核对' : '悬而未决'} · ${note.time}`, '', `> ${note.quote || '来自阅读中的一处停留'}`, '', note.content, '']) : ['暂无判断笔记', '']),
+    '## 追问候选',
+    '',
+    ...(state.notes.questions.length ? state.notes.questions.flatMap(note => [`- ${note.content}`]) : ['暂无追问候选']),
+    '',
+    `<!-- exported by 海棠 Not · ${new Date().toISOString()} -->`
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `海棠-Not-${documentTitle.replace(/[\\/:*?"<>|]/g, '-')}.md`;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  showToast('Markdown 判断档案已导出');
+}
+
+async function copyCitation(id) {
+  const note = Object.values(state.notes).flat().find(item => item.id === id);
+  if (!note) return;
+  const contentLabel = note.type === 'judgement' ? '判断' : note.type === 'question' ? '追问' : '记录';
+  const citation = [
+    `《${state.document.title}》`,
+    `${state.document.source} · ${state.document.pageLabel}`,
+    note.quote ? `原文：${note.quote}` : '',
+    note.content ? `${contentLabel}：${note.content}` : ''
+  ].filter(Boolean).join('\n');
+  try {
+    await navigator.clipboard.writeText(citation);
+    showToast('引用和判断已复制');
+  } catch (_) {
+    showToast('浏览器暂时无法访问剪贴板，请手动复制卡片内容');
+  }
+}
+
 async function importLocalData(file) {
   if (!file) return;
   try {
@@ -684,6 +741,7 @@ function bindGlobal() {
   $('#settingsButton').addEventListener('click', () => openModal('backupModal'));
   $('#documentSearch')?.addEventListener('input', renderDocumentPicker);
   $('#exportData').addEventListener('click', exportLocalData);
+  $('#exportMarkdown').addEventListener('click', exportMarkdown);
   $('#importData').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', event => {
     const input = event.target;
@@ -693,6 +751,15 @@ function bindGlobal() {
   });
   $('#searchButton').addEventListener('click', () => { openModal('searchModal'); $('#searchInput').value = ''; renderSearchResults(); setTimeout(() => $('#searchInput').focus(), 0); });
   $('#searchInput').addEventListener('input', event => renderSearchResults(event.target.value));
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openModal('searchModal');
+      $('#searchInput').value = '';
+      renderSearchResults();
+      setTimeout(() => $('#searchInput').focus(), 0);
+    }
+  });
   document.addEventListener('click', event => { if (event.target.closest('#noteMenu')) showToast('笔记空间保持原始顺序，暂不自动归类'); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('focus-mode') && !$$('.modal-backdrop:not(.hidden)').length) toggleFocusMode(); });
   bindReaderWorkspace();
