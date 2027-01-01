@@ -82,6 +82,14 @@ export function getBootstrap() {
   const activeDocumentId = getSchemaMeta('active_document_id', 'doc-demo');
   return getDocument(activeDocumentId) || getDocument('doc-demo') || { document: null, notes: { unprocessed: [], judgement: [], questions: [] } };
 }
+export function getActiveDocumentId() { return getSchemaMeta('active_document_id', 'doc-demo'); }
+export function listDocuments() {
+  return db.prepare(`SELECT d.id, d.title, d.source, d.page_label, d.updated_at,
+    (SELECT COUNT(*) FROM notes n WHERE n.document_id = d.id) AS note_count
+    FROM documents d ORDER BY CASE WHEN d.id = ? THEN 0 ELSE 1 END, d.updated_at DESC`).all(getActiveDocumentId())
+    .map(row => ({ id: row.id, title: row.title, source: row.source, pageLabel: row.page_label, noteCount: Number(row.note_count) || 0, updatedAt: row.updated_at }));
+}
+export function getDocumentById(documentId) { return getDocument(documentId); }
 function cleanString(value, fallback = '') { return typeof value === 'string' ? value.trim() : fallback; }
 function ensureDocument(documentValue = {}) {
   const id = cleanString(documentValue.id, 'doc-demo');

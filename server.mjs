@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addDocument, getBootstrap, health, replaceSnapshot, searchNotes, updateNoteStatus } from './db.mjs';
+import { addDocument, getActiveDocumentId, getBootstrap, getDocumentById, health, listDocuments, replaceSnapshot, searchNotes, updateNoteStatus } from './db.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml' };
@@ -42,10 +42,16 @@ async function handleApi(req, res, url) {
   if (!['GET', 'POST', 'PATCH'].includes(req.method)) return sendJson(res, 405, { error: 'method_not_allowed' });
   if (req.method === 'GET' && url.pathname === '/api/health') return sendJson(res, 200, health());
   if (req.method === 'GET' && url.pathname === '/api/bootstrap') return sendJson(res, 200, getBootstrap());
+  if (req.method === 'GET' && url.pathname === '/api/documents') return sendJson(res, 200, { activeDocumentId: getActiveDocumentId(), documents: listDocuments() });
   if (req.method === 'GET' && url.pathname === '/api/search') return sendJson(res, 200, { results: searchNotes(url.searchParams.get('q') || '') });
   try {
     if (req.method === 'POST' && url.pathname === '/api/snapshot') return sendJson(res, 200, replaceSnapshot(await readJson(req)));
     if (req.method === 'POST' && url.pathname === '/api/documents') return sendJson(res, 201, addDocument(await readJson(req)));
+    const documentMatch = url.pathname.match(/^\/api\/documents\/([^/]+)$/);
+    if (req.method === 'GET' && documentMatch) {
+      const document = getDocumentById(decodeURIComponent(documentMatch[1]));
+      return document ? sendJson(res, 200, document) : sendJson(res, 404, { error: 'document_not_found' });
+    }
     const noteMatch = url.pathname.match(/^\/api\/notes\/([^/]+)$/);
     if (req.method === 'PATCH' && noteMatch) {
       const note = updateNoteStatus(decodeURIComponent(noteMatch[1]), (await readJson(req)).status);

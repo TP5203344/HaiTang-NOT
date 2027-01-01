@@ -45,6 +45,12 @@ try {
   assert.equal(bootstrap.document.id, 'doc-demo');
   assert.equal(bootstrap.notes.unprocessed.length, 1);
 
+  const documentIndex = await (await fetch(`${base}/api/documents`)).json();
+  assert.equal(documentIndex.activeDocumentId, 'doc-demo');
+  assert.equal(documentIndex.documents[0].id, 'doc-demo');
+  const demoDocument = await (await fetch(`${base}/api/documents/doc-demo`)).json();
+  assert.equal(demoDocument.document.title, 'AI时代的判断力');
+
   const search = await (await fetch(`${base}/api/search?q=不顺畅`)).json();
   assert.equal(search.results.length, 1);
   assert.equal(search.results[0].id, 'j1');
@@ -65,6 +71,10 @@ try {
   assert.equal(activeWorkspace.document.id, 'doc-integration');
   assert.equal(activeWorkspace.document.title, '集成测试工作区');
   assert.equal(activeWorkspace.document.bodyText, '第一段正文。\n\n第二段正文。');
+  const activeDocument = await (await fetch(`${base}/api/documents/doc-integration`)).json();
+  assert.equal(activeDocument.document.bodyText, '第一段正文。\n\n第二段正文。');
+  const activeIndex = await (await fetch(`${base}/api/documents`)).json();
+  assert.equal(activeIndex.activeDocumentId, 'doc-integration');
 
   const updated = await (await fetch(`${base}/api/notes/j-integration-0`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'open' }) })).json();
   assert.equal(updated.status, 'open');
@@ -75,6 +85,8 @@ try {
   assert.equal(created.notes.unprocessed.length, 1);
   const createdWorkspace = await (await fetch(`${base}/api/bootstrap`)).json();
   assert.equal(createdWorkspace.document.id, created.document.id);
+  const createdIndex = await (await fetch(`${base}/api/documents`)).json();
+  assert.equal(createdIndex.activeDocumentId, created.document.id);
   assert.equal(fs.existsSync(path.join(dataDirectory, 'haitang.sqlite')), true);
   console.log('海棠 integration test passed');
 } finally {

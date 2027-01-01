@@ -4,6 +4,7 @@ const state = {
   aiEnabled: false,
   zoom: 100,
   selectedHighlight: 'h1',
+  documents: [],
   document: { id: 'doc-demo', title: 'AI时代的判断力', source: '研究札记 · 2026.12.30', pageLabel: '第 3 页，共 8 页', bodyText: '' },
   notes: {
     unprocessed: [
@@ -84,6 +85,19 @@ function syncTopbar(view = state.activeView) {
   if (title) title.textContent = state.document.title;
 }
 
+function syncDocumentRow() {
+  const row = $('.document-row');
+  if (!row) return;
+  row.dataset.documentId = state.document.id;
+  row.classList.add('active');
+  const icon = $('.document-icon', row);
+  const title = $('.document-copy strong', row);
+  const meta = $('.document-copy small', row);
+  if (icon) icon.textContent = state.document.source.includes('文本') ? 'TXT' : 'PDF';
+  if (title) title.textContent = state.document.title;
+  if (meta) meta.textContent = state.document.pageLabel;
+}
+
 function runIntroAnimation() {
   const splash = $('#introSplash');
   if (!splash) return;
@@ -153,9 +167,23 @@ async function syncRemoteSnapshot() {
     const response = await fetch('/api/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(remoteSnapshot()) });
     if (!response.ok) throw new Error('snapshot sync failed');
     setSyncStatus('SQLite · 已同步', true);
+    await refreshDocuments();
   } catch (_) {
     remoteReady = false;
     setSyncStatus('本地草稿 · 待同步');
+  }
+}
+
+async function refreshDocuments() {
+  if (!remoteReady) return;
+  try {
+    const response = await fetch('/api/documents', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('documents unavailable');
+    const payload = await response.json();
+    state.documents = Array.isArray(payload.documents) ? payload.documents : [];
+    syncDocumentRow();
+  } catch (_) {
+    state.documents = state.documents.length ? state.documents : [{ ...state.document, noteCount: 0 }];
   }
 }
 
@@ -181,6 +209,7 @@ async function hydrateRemote() {
     }
     remoteReady = true;
     setSyncStatus('SQLite · 已连接', true);
+    await refreshDocuments();
     persist();
     switchView(state.activeView);
   } catch (_) {
@@ -224,6 +253,7 @@ function applyDocumentState() {
   $$('.reader-title-group h1').forEach(element => { element.textContent = state.document.title; });
   $$('.doc-eyebrow').forEach(element => { if (element.closest('.reader-title-group')) element.textContent = state.document.source; });
   $$('.doc-meta span:first-child').forEach(element => { element.textContent = state.document.pageLabel; });
+  syncDocumentRow();
   const paper = $('#paper');
   if (paper && state.document.bodyText) paper.innerHTML = renderImportedPaper(state.document);
 }
@@ -534,6 +564,50 @@ function renderSearchResults(query = '') {
     .catch(() => { if (requestId === searchRequestId) renderMatches(localMatches()); });
 }
 
+function renderDocumentPicker() {
+  const list = $('#documentList');
+  if (!list) return;
+  const documents = state.documents.length ? state.documents : [{ ...state.document, noteCount: 0 }];
+  list.innerHTML = documents.map(document => `<button class="document-option ${document.id === state.document.id ? 'active' : ''}" type="button" data-document-id="${escapeHTML(document.id)}"><span class="document-option-icon">${document.source?.includes('文本') ? 'TXT' : 'PDF'}</span><span class="document-option-copy"><strong>${escapeHTML(document.title)}</strong><small>${escapeHTML(document.pageLabel || '未标注页数')} · ${Number(document.noteCount) || 0} 条笔记</small></span><span class="document-option-mark">${document.id === state.document.id ? '当前' : '打开'}</span></button>`).join('');
+  $$('.document-option', list).forEach(button => button.addEventListener('click', () => selectDocument(button.dataset.documentId)));
+}
+
+async function openDocumentPicker() {
+  openModal('documentModal');
+  renderDocumentPicker();
+  if (remoteReady) {
+    await refreshDocuments();
+    renderDocumentPicker();
+  }
+}
+
+async function selectDocument(documentId) {
+  if (!documentId || documentId === state.document.id) {
+    closeModal('documentModal');
+    switchView('reader');
+    return;
+  }
+  if (!remoteReady) return showToast('当前处于离线模式，连接 SQLite 后可以切换文档');
+  try {
+    const response = await fetch(`/api/documents/${encodeURIComponent(documentId)}`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('document unavailable');
+    const payload = await response.json();
+    state.document = normalizeDocument(payload.document, state.document);
+    state.notes = {
+      unprocessed: normalizeNoteList(payload.notes?.unprocessed, 'unprocessed', []),
+      judgement: normalizeNoteList(payload.notes?.judgement, 'judgement', []),
+      questions: normalizeNoteList(payload.notes?.questions, 'questions', [])
+    };
+    state.activeTab = 'unprocessed';
+    persist();
+    closeModal('documentModal');
+    switchView('reader');
+    showToast(`已打开“${state.document.title}”`);
+  } catch (_) {
+    showToast('这份文档暂时无法打开');
+  }
+}
+
 async function importDocument(file) {
   if (!file) return;
   try {
@@ -593,6 +667,7 @@ function bindGlobal() {
   $$('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop.id); }));
   document.addEventListener('keydown', event => { if (event.key === 'Escape') $$('.modal-backdrop:not(.hidden)').forEach(modal => closeModal(modal.id)); });
   $('#addDocument').addEventListener('click', () => $('#documentInput').click());
+  $('.document-row')?.addEventListener('click', openDocumentPicker);
   $('#documentInput').addEventListener('change', event => {
     const input = event.target;
     const file = input.files[0];

@@ -237,6 +237,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .backup-action:hover { border-color: #e8b8c0; background: #fff9fa; }
 .backup-action strong { font-size: 12px; }
 .backup-action span { color: var(--ink-faint); font-size: 11px; }
+.document-list { display: flex; flex-direction: column; gap: 8px; max-height: 350px; overflow-y: auto; padding-right: 2px; }
+.document-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.72); color: var(--ink); text-align: left; }
+.document-option:hover, .document-option.active { border-color: #e2a4af; background: #fff8fa; }
+.document-option-icon { display: grid; place-items: center; width: 32px; height: 36px; border: 1px solid #f0c5cc; border-radius: 6px; color: var(--rose); background: #fff6f7; font-size: 8px; font-weight: 800; }
+.document-option-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.document-option-copy strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.document-option-copy small { color: var(--ink-faint); font-size: 10px; }
+.document-option-mark { color: var(--rose-dark); font-size: 10px; font-weight: 750; }
 .search-field { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fbfcfd; color: var(--ink-faint); }
 .search-field:focus-within { border-color: #d98b99; box-shadow: 0 0 0 3px rgba(215,92,114,.11); }
 .search-field input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
