@@ -65,13 +65,13 @@ function seedDemoData() {
 seedDemoData();
 
 function mapDocument(row) {
-  return row ? { id: row.id, title: row.title, source: row.source, pageLabel: row.page_label } : null;
+  return row ? { id: row.id, title: row.title, source: row.source, pageLabel: row.page_label, bodyText: row.body_text || '' } : null;
 }
 function mapNote(row) {
   return { id: row.id, type: row.type, time: row.display_time, quote: row.quote, content: row.content, status: row.status, evolution: row.type === 'judgement' };
 }
 function getDocument(documentId = 'doc-demo') {
-  const documentRow = db.prepare('SELECT id, title, source, page_label FROM documents WHERE id = ?').get(documentId);
+  const documentRow = db.prepare('SELECT id, title, source, page_label, body_text FROM documents WHERE id = ?').get(documentId);
   if (!documentRow) return null;
   const unprocessed = db.prepare("SELECT * FROM notes WHERE document_id = ? AND type = 'unprocessed' ORDER BY updated_at DESC").all(documentId).map(mapNote);
   const judgement = db.prepare("SELECT * FROM notes WHERE document_id = ? AND type = 'judgement' ORDER BY updated_at DESC").all(documentId).map(mapNote);
@@ -88,10 +88,11 @@ function ensureDocument(documentValue = {}) {
   const title = cleanString(documentValue.title, '未命名文档');
   const source = cleanString(documentValue.source, '本地文本');
   const pageLabel = cleanString(documentValue.pageLabel, '文本导入');
+  const bodyText = cleanString(documentValue.bodyText);
   const timestamp = now();
   db.prepare(`INSERT INTO documents (id, title, source, page_label, body_text, created_at, updated_at)
-    VALUES (?, ?, ?, ?, '', ?, ?)
-    ON CONFLICT(id) DO UPDATE SET title = excluded.title, source = excluded.source, page_label = excluded.page_label, updated_at = excluded.updated_at`).run(id, title, source, pageLabel, timestamp, timestamp);
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET title = excluded.title, source = excluded.source, page_label = excluded.page_label, body_text = excluded.body_text, updated_at = excluded.updated_at`).run(id, title, source, pageLabel, bodyText, timestamp, timestamp);
   return id;
 }
 export function replaceSnapshot(snapshot = {}) {
@@ -129,10 +130,10 @@ export function replaceSnapshot(snapshot = {}) {
   } catch (error) { db.exec('ROLLBACK'); throw error; }
   return getDocument(documentId);
 }
-export function addDocument({ title, source = '本地文本', pageLabel = '文本导入', quote = '', content = '' } = {}) {
+export function addDocument({ title, source = '本地文本', pageLabel = '文本导入', bodyText = '', quote = '', content = '' } = {}) {
   const documentId = makeId('doc');
   const timestamp = now();
-  insertDocument.run(documentId, cleanString(title, '未命名文档'), cleanString(source, '本地文本'), cleanString(pageLabel, '文本导入'), '', timestamp, timestamp);
+  insertDocument.run(documentId, cleanString(title, '未命名文档'), cleanString(source, '本地文本'), cleanString(pageLabel, '文本导入'), cleanString(bodyText), timestamp, timestamp);
   if (cleanString(quote) || cleanString(content)) insertNote.run(makeId('h'), documentId, 'unprocessed', cleanString(quote), cleanString(content, '等待你的判断。'), 'open', '刚刚', 0, timestamp, timestamp);
   setSchemaMeta('active_document_id', documentId);
   return getDocument(documentId);

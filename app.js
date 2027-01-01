@@ -4,7 +4,7 @@ const state = {
   aiEnabled: false,
   zoom: 100,
   selectedHighlight: 'h1',
-  document: { id: 'doc-demo', title: 'AI时代的判断力', source: '研究札记 · 2026.12.30', pageLabel: '第 3 页，共 8 页' },
+  document: { id: 'doc-demo', title: 'AI时代的判断力', source: '研究札记 · 2026.12.30', pageLabel: '第 3 页，共 8 页', bodyText: '' },
   notes: {
     unprocessed: [
       { id: 'h1', type: 'unprocessed', time: '刚刚', quote: '每一条新高亮都会先停留在“已标记，未消化”的状态。', content: '这句话让我想起了自己经常把高亮误认为理解。', actions: ['写判断', '追问提示'] }
@@ -53,7 +53,8 @@ function normalizeDocument(documentValue, fallback = state.document) {
     id: typeof documentValue.id === 'string' && documentValue.id.trim() ? documentValue.id.trim() : fallback.id,
     title: typeof documentValue.title === 'string' && documentValue.title.trim() ? documentValue.title.trim() : fallback.title,
     source: typeof documentValue.source === 'string' && documentValue.source.trim() ? documentValue.source.trim() : fallback.source,
-    pageLabel: typeof documentValue.pageLabel === 'string' && documentValue.pageLabel.trim() ? documentValue.pageLabel.trim() : fallback.pageLabel
+    pageLabel: typeof documentValue.pageLabel === 'string' && documentValue.pageLabel.trim() ? documentValue.pageLabel.trim() : fallback.pageLabel,
+    bodyText: typeof documentValue.bodyText === 'string' ? documentValue.bodyText : (fallback.bodyText || '')
   };
 }
 
@@ -223,6 +224,14 @@ function applyDocumentState() {
   $$('.reader-title-group h1').forEach(element => { element.textContent = state.document.title; });
   $$('.doc-eyebrow').forEach(element => { if (element.closest('.reader-title-group')) element.textContent = state.document.source; });
   $$('.doc-meta span:first-child').forEach(element => { element.textContent = state.document.pageLabel; });
+  const paper = $('#paper');
+  if (paper && state.document.bodyText) paper.innerHTML = renderImportedPaper(state.document);
+}
+
+function renderImportedPaper(documentValue) {
+  const blocks = documentValue.bodyText.split(/\r?\n\s*\r?\n/).map(block => block.trim()).filter(Boolean);
+  const paragraphs = (blocks.length ? blocks : [documentValue.bodyText]).map(block => `<p>${escapeHTML(block).replace(/\r?\n/g, '<br />')}</p>`).join('');
+  return `<div class="paper-kicker">文本导入 · ${escapeHTML(documentValue.source)}</div><h2>${escapeHTML(documentValue.title)}</h2><p class="lead">这是一份由你导入的文本。先保留阅读中的不顺畅，再决定哪些地方值得形成判断。</p>${paragraphs}<div class="page-note"><span class="page-note-line"></span><span>海棠 Not · 本地文本</span></div><div class="page-number">TXT</div>`;
 }
 
 function renderNotes() {
@@ -533,7 +542,7 @@ async function importDocument(file) {
     if (!snippet) return showToast('这个文档没有可读取的文本');
     const title = file.name.replace(/\.(txt|md)$/i, '') || '未命名文档';
     const documentId = `doc-${Date.now()}`;
-    state.document = { id: documentId, title, source: '本地文本 · 刚刚', pageLabel: '文本导入' };
+    state.document = { id: documentId, title, source: '本地文本 · 刚刚', pageLabel: '文本导入', bodyText: raw };
     state.notes = {
       unprocessed: [{ id: `h-${documentId}`, type: 'unprocessed', time: '刚刚', quote: snippet.slice(0, 220), content: '这段内容来自刚导入的本地文档，等待你的判断。' }],
       judgement: [],

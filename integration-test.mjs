@@ -50,7 +50,7 @@ try {
   assert.equal(search.results[0].id, 'j1');
 
   const snapshot = {
-    document: { ...bootstrap.document, id: 'doc-integration', title: '集成测试工作区' },
+    document: { ...bootstrap.document, id: 'doc-integration', title: '集成测试工作区', bodyText: '第一段正文。\n\n第二段正文。' },
     notes: {
       unprocessed: [{ ...bootstrap.notes.unprocessed[0], id: 'h-integration' }],
       judgement: bootstrap.notes.judgement.map((note, index) => ({ ...note, id: `j-integration-${index}`, status: index === 0 ? 'settled' : note.status })),
@@ -64,12 +64,14 @@ try {
   const activeWorkspace = await (await fetch(`${base}/api/bootstrap`)).json();
   assert.equal(activeWorkspace.document.id, 'doc-integration');
   assert.equal(activeWorkspace.document.title, '集成测试工作区');
+  assert.equal(activeWorkspace.document.bodyText, '第一段正文。\n\n第二段正文。');
 
   const updated = await (await fetch(`${base}/api/notes/j-integration-0`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'open' }) })).json();
   assert.equal(updated.status, 'open');
 
-  const created = await (await fetch(`${base}/api/documents`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '集成测试文档', quote: '测试高亮', content: '等待判断' }) })).json();
+  const created = await (await fetch(`${base}/api/documents`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '集成测试文档', bodyText: '这是新文档正文。', quote: '测试高亮', content: '等待判断' }) })).json();
   assert.equal(created.document.title, '集成测试文档');
+  assert.equal(created.document.bodyText, '这是新文档正文。');
   assert.equal(created.notes.unprocessed.length, 1);
   const createdWorkspace = await (await fetch(`${base}/api/bootstrap`)).json();
   assert.equal(createdWorkspace.document.id, created.document.id);
