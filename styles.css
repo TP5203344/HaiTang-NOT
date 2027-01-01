@@ -110,7 +110,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .add-document:hover, .settings-link:hover { color: var(--ink); background: rgba(255,255,255,.5); }
 .sidebar-footer { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: 0 5px; }
 .settings-link { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-soft); font-size: 12px; }
-.device-label { color: #a1a9b3; font-size: 10px; }
+.device-label { color: #a1a9b3; font-size: 10px; transition: color .2s; }
+.device-label.is-online { color: #5f9a7c; }
 
 .main-stage { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .topbar { display: flex; align-items: center; justify-content: space-between; height: 66px; padding: 0 28px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.72); }

@@ -2,9 +2,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addDocument, getBootstrap, health, replaceSnapshot, searchNotes, updateNoteStatus } from './db.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.svg': 'image/svg+xml' };
+const jsonHeaders = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 function resolveFilePath(requestUrl = '/') {
   let requestedPath;
   try {
@@ -19,13 +21,52 @@ function resolveFilePath(requestUrl = '/') {
   return filePath;
 }
 
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, jsonHeaders);
+  res.end(JSON.stringify(payload));
+}
+
+async function readJson(req) {
+  let body = '';
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 1_000_000) throw new Error('request too large');
+  }
+  if (!body.trim()) return {};
+  return JSON.parse(body);
+}
+
+async function handleApi(req, res, url) {
+  if (req.method === 'GET' && url.pathname === '/api/health') return sendJson(res, 200, health());
+  if (req.method === 'GET' && url.pathname === '/api/bootstrap') return sendJson(res, 200, getBootstrap());
+  if (req.method === 'GET' && url.pathname === '/api/search') return sendJson(res, 200, { results: searchNotes(url.searchParams.get('q') || '') });
+  try {
+    if (req.method === 'POST' && url.pathname === '/api/snapshot') return sendJson(res, 200, replaceSnapshot(await readJson(req)));
+    if (req.method === 'POST' && url.pathname === '/api/documents') return sendJson(res, 201, addDocument(await readJson(req)));
+    const noteMatch = url.pathname.match(/^\/api\/notes\/([^/]+)$/);
+    if (req.method === 'PATCH' && noteMatch) {
+      const note = updateNoteStatus(decodeURIComponent(noteMatch[1]), (await readJson(req)).status);
+      return note ? sendJson(res, 200, note) : sendJson(res, 404, { error: 'note_not_found' });
+    }
+    return sendJson(res, 404, { error: 'route_not_found' });
+  } catch (error) {
+    const clientError = error instanceof SyntaxError || error.message === 'request too large';
+    return sendJson(res, clientError ? 400 : 500, { error: clientError ? 'invalid_request' : 'server_error' });
+  }
+}
+
 const server = http.createServer((req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname.startsWith('/api/')) {
+    handleApi(req, res, url).catch(() => sendJson(res, 500, { error: 'server_error' }));
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { Allow: 'GET, HEAD' });
     res.end('Method not allowed');
     return;
   }
-  const filePath = resolveFilePath(req.url);
+  const filePath = resolveFilePath(url.pathname);
   if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     res.writeHead(404); res.end('Not found'); return;
   }

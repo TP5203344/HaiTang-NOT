@@ -4,7 +4,7 @@ const state = {
   aiEnabled: false,
   zoom: 100,
   selectedHighlight: 'h1',
-  document: { title: 'AI时代的判断力', source: '研究札记 · 2026.12.30', pageLabel: '第 3 页，共 8 页' },
+  document: { id: 'doc-demo', title: 'AI时代的判断力', source: '研究札记 · 2026.12.30', pageLabel: '第 3 页，共 8 页' },
   notes: {
     unprocessed: [
       { id: 'h1', type: 'unprocessed', time: '刚刚', quote: '每一条新高亮都会先停留在“已标记，未消化”的状态。', content: '这句话让我想起了自己经常把高亮误认为理解。', actions: ['写判断', '追问提示'] }
@@ -50,6 +50,7 @@ function normalizeNoteList(value, bucket, fallback = []) {
 function normalizeDocument(documentValue, fallback = state.document) {
   if (!documentValue || typeof documentValue !== 'object') return fallback;
   return {
+    id: typeof documentValue.id === 'string' && documentValue.id.trim() ? documentValue.id.trim() : fallback.id,
     title: typeof documentValue.title === 'string' && documentValue.title.trim() ? documentValue.title.trim() : fallback.title,
     source: typeof documentValue.source === 'string' && documentValue.source.trim() ? documentValue.source.trim() : fallback.source,
     pageLabel: typeof documentValue.pageLabel === 'string' && documentValue.pageLabel.trim() ? documentValue.pageLabel.trim() : fallback.pageLabel
@@ -130,12 +131,68 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
+let remoteReady = false;
+let remoteSyncTimer = 0;
+
+function setSyncStatus(label, online = false) {
+  const status = $('#syncStatus');
+  if (!status) return;
+  status.textContent = label;
+  status.classList.toggle('is-online', online);
+}
+
+function remoteSnapshot() {
+  return { document: state.document, notes: state.notes, aiEnabled: state.aiEnabled };
+}
+
+async function syncRemoteSnapshot() {
+  if (!remoteReady) return;
+  try {
+    const response = await fetch('/api/snapshot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(remoteSnapshot()) });
+    if (!response.ok) throw new Error('snapshot sync failed');
+    setSyncStatus('SQLite · 已同步', true);
+  } catch (_) {
+    remoteReady = false;
+    setSyncStatus('本地草稿 · 待同步');
+  }
+}
+
+function scheduleRemoteSync() {
+  if (!remoteReady) return;
+  clearTimeout(remoteSyncTimer);
+  setSyncStatus('SQLite · 保存中', true);
+  remoteSyncTimer = window.setTimeout(syncRemoteSnapshot, 180);
+}
+
+async function hydrateRemote() {
+  try {
+    const response = await fetch('/api/bootstrap', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('backend unavailable');
+    const payload = await response.json();
+    if (payload.document) state.document = normalizeDocument(payload.document, state.document);
+    if (payload.notes) {
+      state.notes = {
+        unprocessed: normalizeNoteList(payload.notes.unprocessed, 'unprocessed', state.notes.unprocessed),
+        judgement: normalizeNoteList(payload.notes.judgement, 'judgement', state.notes.judgement),
+        questions: normalizeNoteList(payload.notes.questions, 'questions', state.notes.questions)
+      };
+    }
+    remoteReady = true;
+    setSyncStatus('SQLite · 已连接', true);
+    persist();
+    switchView(state.activeView);
+  } catch (_) {
+    setSyncStatus('本地草稿 · 离线可用');
+  }
+}
+
 function persist() {
   try {
     localStorage.setItem('haitang-prototype-state', JSON.stringify({ version: 1, aiEnabled: state.aiEnabled, document: state.document, notes: state.notes }));
   } catch (_) {
     showToast('本地存储暂时不可用，请先导出一份数据副本');
   }
+  scheduleRemoteSync();
 }
 
 function hydrate() {
@@ -535,4 +592,5 @@ hydrate();
 bindGlobal();
 switchView('start');
 runIntroAnimation();
+hydrateRemote();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('/sw.js').catch(() => {});
