@@ -500,7 +500,7 @@ function renderSearchResults(query = '') {
   if (!results) return;
   const normalized = query.trim().toLowerCase();
   if (!normalized) {
-    results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">⌕</div><strong>输入关键词开始搜索</strong><span>搜索只读取当前设备上的本地笔记。</span></div>';
+    results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">⌕</div><strong>输入关键词开始搜索</strong><span>搜索当前工作区里的高亮、判断和追问。</span></div>';
     return;
   }
   const allNotes = Object.values(state.notes).flat().filter(note => `${note.content || ''} ${note.quote || ''}`.toLowerCase().includes(normalized));
