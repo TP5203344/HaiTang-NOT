@@ -48,6 +48,9 @@ try {
   const documentIndex = await (await fetch(`${base}/api/documents`)).json();
   assert.equal(documentIndex.activeDocumentId, 'doc-demo');
   assert.equal(documentIndex.documents[0].id, 'doc-demo');
+  assert.equal(documentIndex.documents[0].unprocessedCount, 1);
+  assert.equal(documentIndex.documents[0].judgementCount, 2);
+  assert.equal(documentIndex.documents[0].questionCount, 3);
   const demoDocument = await (await fetch(`${base}/api/documents/doc-demo`)).json();
   assert.equal(demoDocument.document.title, 'AI时代的判断力');
 
@@ -75,6 +78,9 @@ try {
   assert.equal(activeDocument.document.bodyText, '第一段正文。\n\n第二段正文。');
   const activeIndex = await (await fetch(`${base}/api/documents`)).json();
   assert.equal(activeIndex.activeDocumentId, 'doc-integration');
+  assert.equal(activeIndex.documents[0].unprocessedCount, 1);
+  assert.equal(activeIndex.documents[0].judgementCount, 2);
+  assert.equal(activeIndex.documents[0].questionCount, 3);
 
   const updated = await (await fetch(`${base}/api/notes/j-integration-0`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'open' }) })).json();
   assert.equal(updated.status, 'open');

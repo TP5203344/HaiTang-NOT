@@ -8,7 +8,7 @@ const css = read('styles.css');
 const db = read('db.mjs');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 
-for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentInput', 'uncertaintyCount']) {
+for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'uncertaintyCount']) {
   assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
 }
 assert.match(html, /id="introSplash"/);
@@ -27,6 +27,7 @@ assert.match(js, /fetch\('\/api\/bootstrap'/);
 assert.match(js, /fetch\(`\/api\/search\?q=/);
 assert.match(js, /function renderImportedPaper\(/);
 assert.match(js, /async function selectDocument\(/);
+assert.match(js, /const query = \$\('#documentSearch'\)/);
 assert.match(js, /id="startTitle"/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
 assert.match(css, /\.focus-mode \.sidebar/);

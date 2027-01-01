@@ -568,12 +568,19 @@ function renderDocumentPicker() {
   const list = $('#documentList');
   if (!list) return;
   const documents = state.documents.length ? state.documents : [{ ...state.document, noteCount: 0 }];
-  list.innerHTML = documents.map(document => `<button class="document-option ${document.id === state.document.id ? 'active' : ''}" type="button" data-document-id="${escapeHTML(document.id)}"><span class="document-option-icon">${document.source?.includes('文本') ? 'TXT' : 'PDF'}</span><span class="document-option-copy"><strong>${escapeHTML(document.title)}</strong><small>${escapeHTML(document.pageLabel || '未标注页数')} · ${Number(document.noteCount) || 0} 条笔记</small></span><span class="document-option-mark">${document.id === state.document.id ? '当前' : '打开'}</span></button>`).join('');
+  const query = $('#documentSearch')?.value.trim().toLowerCase() || '';
+  const filtered = documents.filter(document => `${document.title} ${document.source}`.toLowerCase().includes(query));
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">○</div><strong>没有匹配的文档</strong><span>换一个标题或来源关键词试试。</span></div>';
+    return;
+  }
+  list.innerHTML = filtered.map(document => `<button class="document-option ${document.id === state.document.id ? 'active' : ''}" type="button" data-document-id="${escapeHTML(document.id)}"><span class="document-option-icon">${document.source?.includes('文本') ? 'TXT' : 'PDF'}</span><span class="document-option-copy"><strong>${escapeHTML(document.title)}</strong><small>${escapeHTML(document.pageLabel || '未标注页数')} · 未消化 ${Number(document.unprocessedCount) || 0} · 判断 ${Number(document.judgementCount) || 0} · 追问 ${Number(document.questionCount) || 0}</small></span><span class="document-option-mark">${document.id === state.document.id ? '当前' : '打开'}</span></button>`).join('');
   $$('.document-option', list).forEach(button => button.addEventListener('click', () => selectDocument(button.dataset.documentId)));
 }
 
 async function openDocumentPicker() {
   openModal('documentModal');
+  if ($('#documentSearch')) $('#documentSearch').value = '';
   renderDocumentPicker();
   if (remoteReady) {
     await refreshDocuments();
@@ -675,6 +682,7 @@ function bindGlobal() {
     importDocument(file);
   });
   $('#settingsButton').addEventListener('click', () => openModal('backupModal'));
+  $('#documentSearch')?.addEventListener('input', renderDocumentPicker);
   $('#exportData').addEventListener('click', exportLocalData);
   $('#importData').addEventListener('click', () => $('#importFile').click());
   $('#importFile').addEventListener('change', event => {

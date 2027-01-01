@@ -238,6 +238,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .backup-action strong { font-size: 12px; }
 .backup-action span { color: var(--ink-faint); font-size: 11px; }
 .document-list { display: flex; flex-direction: column; gap: 8px; max-height: 350px; overflow-y: auto; padding-right: 2px; }
+.document-search-field { margin-bottom: 12px; }
 .document-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(255,255,255,.72); color: var(--ink); text-align: left; }
 .document-option:hover, .document-option.active { border-color: #e2a4af; background: #fff8fa; }
 .document-option-icon { display: grid; place-items: center; width: 32px; height: 36px; border: 1px solid #f0c5cc; border-radius: 6px; color: var(--rose); background: #fff6f7; font-size: 8px; font-weight: 800; }
