@@ -7,63 +7,39 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="manifest.webmanifest" />
     <title>海棠 Not · 判断的痕迹</title>
-    <link rel="stylesheet" href="styles.css?v=11" />
+    <link rel="stylesheet" href="styles.css?v=12" />
   </head>
   <body>
     <div class="intro-splash" id="introSplash" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introDescription">
-      <div class="intro-vignette" aria-hidden="true"></div>
-      <div class="intro-paper-light" aria-hidden="true"></div>
-      <svg class="intro-botanical" viewBox="0 0 1200 800" role="img" aria-label="一枝海棠从左下角向右上角生长并开花">
-        <defs>
-          <linearGradient id="stemGradient" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stop-color="#d9c1ad" />
-            <stop offset=".48" stop-color="#eadbd0" />
-            <stop offset="1" stop-color="#f2b0bd" />
-          </linearGradient>
-          <radialGradient id="petalGradient" cx="35%" cy="25%" r="80%">
-            <stop offset="0" stop-color="#ffeaf0" />
-            <stop offset=".5" stop-color="#e995aa" />
-            <stop offset="1" stop-color="#b8476a" />
-          </radialGradient>
-          <filter id="flowerGlow" x="-80%" y="-80%" width="260%" height="260%">
-            <feGaussianBlur stdDeviation="10" result="blur" />
-            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-          <filter id="stemGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-          <mask id="botanicalOcclusion" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="800">
-            <rect width="1200" height="800" fill="white" />
-            <circle cx="166" cy="465" r="82" fill="black" />
-            <circle cx="760" cy="280" r="104" fill="black" />
-            <circle cx="928" cy="136" r="138" fill="black" />
-          </mask>
-        </defs>
-        <path class="intro-stem-echo" mask="url(#botanicalOcclusion)" d="M -50 790 C 130 630 250 635 410 548 S 650 455 785 292 S 980 118 1155 22" pathLength="1" />
-        <path class="intro-stem" mask="url(#botanicalOcclusion)" d="M -50 790 C 130 630 250 635 410 548 S 650 455 785 292 S 980 118 1155 22" pathLength="1" />
-        <path class="intro-stem-highlight" mask="url(#botanicalOcclusion)" d="M -42 780 C 138 628 255 625 414 539 S 652 446 790 286 S 985 112 1150 18" pathLength="1" />
-        <path class="intro-branch branch-left" mask="url(#botanicalOcclusion)" d="M 275 624 C 252 548 214 505 164 474" pathLength="1" />
-        <path class="intro-branch branch-mid" mask="url(#botanicalOcclusion)" d="M 730 430 C 735 365 748 325 760 286" pathLength="1" />
-        <path class="intro-branch branch-top" mask="url(#botanicalOcclusion)" d="M 801 273 C 824 213 870 172 919 144" pathLength="1" />
-        <g class="intro-leaf leaf-left" mask="url(#botanicalOcclusion)" transform="translate(178 476) rotate(-42)"><ellipse rx="15" ry="36" /></g>
-        <g class="intro-leaf leaf-mid" mask="url(#botanicalOcclusion)" transform="translate(748 335) rotate(-42)"><ellipse rx="14" ry="34" /></g>
-        <g class="intro-flower flower-left" transform="translate(166 465)"><g class="intro-flower-inner"><circle class="flower-halo" r="94" /><ellipse rx="34" ry="76" transform="rotate(-8) scale(1.02 .94)" /><ellipse rx="34" ry="76" transform="rotate(64) scale(.96 1.04)" /><ellipse rx="34" ry="76" transform="rotate(136) scale(1.06 .94)" /><ellipse rx="34" ry="76" transform="rotate(208) scale(.95 1.06)" /><ellipse rx="34" ry="76" transform="rotate(280) scale(1.03 .97)" /><circle class="flower-core" r="19" /></g></g>
-        <g class="intro-flower flower-mid" transform="translate(760 280)"><g class="intro-flower-inner"><circle class="flower-halo" r="108" /><ellipse rx="38" ry="84" transform="rotate(-8) scale(1.02 .94)" /><ellipse rx="38" ry="84" transform="rotate(64) scale(.96 1.04)" /><ellipse rx="38" ry="84" transform="rotate(136) scale(1.06 .94)" /><ellipse rx="38" ry="84" transform="rotate(208) scale(.95 1.06)" /><ellipse rx="38" ry="84" transform="rotate(280) scale(1.03 .97)" /><circle class="flower-core" r="21" /></g></g>
-        <g class="intro-flower flower-main" transform="translate(928 136)"><g class="intro-flower-inner"><circle class="flower-halo" r="145" /><ellipse rx="52" ry="112" transform="rotate(-8) scale(1.02 .94)" /><ellipse rx="52" ry="112" transform="rotate(64) scale(.96 1.04)" /><ellipse rx="52" ry="112" transform="rotate(136) scale(1.06 .94)" /><ellipse rx="52" ry="112" transform="rotate(208) scale(.95 1.06)" /><ellipse rx="52" ry="112" transform="rotate(280) scale(1.03 .97)" /><g class="flower-stamens"><circle class="flower-stamen" cx="0" cy="-39" r="4" /><circle class="flower-stamen" cx="34" cy="-13" r="4" /><circle class="flower-stamen" cx="21" cy="31" r="4" /><circle class="flower-stamen" cx="-21" cy="31" r="4" /><circle class="flower-stamen" cx="-34" cy="-13" r="4" /></g><circle class="flower-core" r="28" /></g></g>
-        <circle class="intro-pollen pollen-one" cx="1025" cy="91" r="5" />
-        <circle class="intro-pollen pollen-two" cx="1048" cy="203" r="3" />
-        <circle class="intro-pollen pollen-three" cx="870" cy="83" r="4" />
-      </svg>
-      <div class="intro-content">
-        <span class="intro-kicker">A PLACE FOR UNFINISHED THOUGHTS</span>
-        <div class="intro-wordmark">海棠 Not <span>Begonia Not</span></div>
-        <div class="intro-rule" aria-hidden="true"><span></span></div>
-        <h1 id="introTitle">先停下来，<em>再形成判断。</em></h1>
-        <p id="introDescription">让一处停留，慢慢长成自己的判断。</p>
+      <div class="intro-cinema-bg" aria-hidden="true">
+        <span class="intro-cinema-beam beam-one"></span>
+        <span class="intro-cinema-beam beam-two"></span>
+        <span class="intro-cinema-beam beam-three"></span>
+        <span class="intro-cinema-particle particle-one"></span>
+        <span class="intro-cinema-particle particle-two"></span>
+        <span class="intro-cinema-particle particle-three"></span>
+        <span class="intro-cinema-particle particle-four"></span>
       </div>
-      <div class="intro-progress" aria-hidden="true"><span></span></div>
-      <button class="intro-skip" id="skipIntro" type="button">跳过开场 <span>Esc</span></button>
+      <div class="intro-letterbox intro-letterbox-top" aria-hidden="true"></div>
+      <div class="intro-letterbox intro-letterbox-bottom" aria-hidden="true"></div>
+      <div class="intro-cinema-frame">
+        <div class="intro-scene-label">SCENE 01 <span>/</span> THE PAUSE</div>
+        <div class="intro-cinema-center">
+          <div class="intro-eyebrow">A PLACE FOR UNFINISHED THOUGHTS</div>
+          <div class="intro-cinema-mark" aria-label="海棠 Not，Begonia Not">
+            <span class="intro-mark-cn">海棠</span>
+            <span class="intro-mark-not">NOT</span>
+          </div>
+          <div class="intro-cinema-divider" aria-hidden="true"><span></span></div>
+          <h1 id="introTitle"><span>先停下来</span><span>再形成判断</span></h1>
+          <p id="introDescription">让一处停留，慢慢长成自己的判断。</p>
+        </div>
+        <div class="intro-cinema-footer" aria-hidden="true">
+          <span>BN / 001</span>
+          <span class="intro-cinema-status"><i></i> PLAYING A QUIET MOMENT</span>
+        </div>
+      </div>
+      <button class="intro-skip" id="skipIntro" type="button">跳过开场 <kbd>Esc</kbd></button>
     </div>
     <div id="app" class="app-shell">
       <aside class="sidebar" aria-label="主导航">
@@ -244,6 +220,6 @@
 
     <input id="documentInput" type="file" accept=".txt,.md,text/plain,text/markdown" hidden />
 
-    <script src="app.js?v=11"></script>
+    <script src="app.js?v=12"></script>
   </body>
 </html>

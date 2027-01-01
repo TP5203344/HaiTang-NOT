@@ -86,21 +86,22 @@ function runIntroAnimation() {
   const splash = $('#introSplash');
   if (!splash) return;
   let hasSeenIntro = false;
-  try { hasSeenIntro = sessionStorage.getItem('haitang-intro-seen') === '1'; } catch (_) {}
+  try { hasSeenIntro = sessionStorage.getItem('haitang-cinema-intro-v2-seen') === '1'; } catch (_) {}
   if (hasSeenIntro) {
     splash.remove();
     return;
   }
   let closed = false;
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  splash.classList.toggle('is-reduced-motion', Boolean(reducedMotion));
   const close = () => {
     if (closed) return;
     closed = true;
-    try { sessionStorage.setItem('haitang-intro-seen', '1'); } catch (_) {}
+    try { sessionStorage.setItem('haitang-cinema-intro-v2-seen', '1'); } catch (_) {}
     splash.classList.add('is-leaving');
     window.setTimeout(() => splash.remove(), reducedMotion ? 20 : 700);
   };
-  const timer = window.setTimeout(close, reducedMotion ? 420 : 4200);
+  const timer = window.setTimeout(close, reducedMotion ? 1500 : 5200);
   $('#skipIntro')?.addEventListener('click', () => {
     window.clearTimeout(timer);
     close();
