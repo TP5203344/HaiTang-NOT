@@ -200,6 +200,7 @@
         <div class="modal-kicker"><span class="ink-dot"></span> 本地资产</div>
         <h2 id="backupTitle">保存你的判断副本</h2>
         <p class="modal-copy">导出会生成一个 JSON 文件，包含高亮、判断笔记、追问卡片和 AI 开关状态。原始手写文件接入后仍会单独处理。</p>
+        <label class="sync-preference" for="syncToggle"><span><strong>允许本机 SQLite 同步</strong><small>关闭后只保留浏览器草稿，重新开启时再连接本机数据库</small></span><input id="syncToggle" type="checkbox" role="switch" checked /></label>
         <div class="backup-actions">
           <button class="backup-action" id="exportData" type="button"><strong>导出本地数据</strong><span>下载一个可备份的 JSON 文件</span></button>
           <button class="backup-action" id="exportMarkdown" type="button"><strong>导出 Markdown 判断档案</strong><span>把正文、引用、判断和追问带到其他工具</span></button>

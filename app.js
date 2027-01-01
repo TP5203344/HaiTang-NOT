@@ -2,6 +2,7 @@ const state = {
   activeView: 'start',
   activeTab: 'unprocessed',
   aiEnabled: false,
+  syncEnabled: true,
   zoom: 100,
   selectedHighlight: 'h1',
   documents: [],
@@ -39,6 +40,7 @@ function normalizeNote(note, bucket, index) {
     time: typeof note.time === 'string' && note.time.trim() ? note.time : '刚刚',
     quote,
     content,
+    ...(bucket === 'judgement' ? { createdBy: 'user' } : {}),
     ...(bucket === 'judgement' ? { status: note.status === 'settled' ? 'settled' : 'open' } : {})
   };
 }
@@ -161,6 +163,13 @@ function remoteSnapshot() {
   return { document: state.document, notes: state.notes, aiEnabled: state.aiEnabled };
 }
 
+function syncToggleState() {
+  const toggle = $('#syncToggle');
+  if (!toggle) return;
+  toggle.checked = state.syncEnabled;
+  toggle.setAttribute('aria-checked', String(state.syncEnabled));
+}
+
 async function syncRemoteSnapshot() {
   if (!remoteReady) return;
   try {
@@ -188,6 +197,10 @@ async function refreshDocuments() {
 }
 
 function scheduleRemoteSync() {
+  if (!state.syncEnabled) {
+    setSyncStatus('本地草稿 · 仅本地');
+    return;
+  }
   if (!remoteReady) return;
   clearTimeout(remoteSyncTimer);
   setSyncStatus('SQLite · 保存中', true);
@@ -195,6 +208,10 @@ function scheduleRemoteSync() {
 }
 
 async function hydrateRemote() {
+  if (!state.syncEnabled) {
+    setSyncStatus('本地草稿 · 仅本地');
+    return;
+  }
   try {
     const response = await fetch('/api/bootstrap', { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error('backend unavailable');
@@ -217,9 +234,38 @@ async function hydrateRemote() {
   }
 }
 
+async function enableRemoteSync() {
+  try {
+    const response = await fetch('/api/health', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('backend unavailable');
+    remoteReady = true;
+    setSyncStatus('SQLite · 保存中', true);
+    await syncRemoteSnapshot();
+    showToast('SQLite 同步已开启，当前本地草稿已保存');
+  } catch (_) {
+    remoteReady = false;
+    setSyncStatus('本地草稿 · SQLite 不可用');
+    showToast('SQLite 暂时不可用，仍会保留本地草稿');
+  }
+}
+
+function setSyncMode(enabled) {
+  state.syncEnabled = Boolean(enabled);
+  syncToggleState();
+  if (!state.syncEnabled) {
+    clearTimeout(remoteSyncTimer);
+    remoteReady = false;
+    persist();
+    showToast('已切换为仅本地草稿，数据不会写入 SQLite');
+    return;
+  }
+  persist();
+  enableRemoteSync();
+}
+
 function persist() {
   try {
-    localStorage.setItem('haitang-prototype-state', JSON.stringify({ version: 1, aiEnabled: state.aiEnabled, document: state.document, notes: state.notes }));
+    localStorage.setItem('haitang-prototype-state', JSON.stringify({ version: 1, aiEnabled: state.aiEnabled, syncEnabled: state.syncEnabled, document: state.document, notes: state.notes }));
   } catch (_) {
     showToast('本地存储暂时不可用，请先导出一份数据副本');
   }
@@ -237,6 +283,7 @@ function hydrate() {
       };
     }
     if (typeof saved?.aiEnabled === 'boolean') state.aiEnabled = saved.aiEnabled;
+    if (typeof saved?.syncEnabled === 'boolean') state.syncEnabled = saved.syncEnabled;
     if (saved?.document) state.document = normalizeDocument(saved.document);
     state.notes.judgement = normalizeNoteList(state.notes.judgement, 'judgement', []);
   } catch (_) {
@@ -326,7 +373,7 @@ function saveJudgement() {
   const source = state.notes.unprocessed.find(note => note.id === sourceId);
   const trimmed = $('#judgementInput').value.trim();
   if (!trimmed) return showToast('先写下一点你的判断，再保存');
-  state.notes.judgement.unshift({ id: `j-${Date.now()}`, type: 'judgement', time: '刚刚', quote: source?.quote || '来自阅读中的一处停留', content: trimmed, evolution: true, status: 'open' });
+  state.notes.judgement.unshift({ id: `j-${Date.now()}`, type: 'judgement', createdBy: 'user', time: '刚刚', quote: source?.quote || '来自阅读中的一处停留', content: trimmed, evolution: true, status: 'open' });
   if (source) state.notes.unprocessed = state.notes.unprocessed.filter(note => note.id !== source.id);
   persist();
   closeModal('judgementModal');
@@ -493,6 +540,7 @@ function exportLocalData() {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     aiEnabled: state.aiEnabled,
+    syncEnabled: state.syncEnabled,
     document: state.document,
     notes: state.notes
   };
@@ -576,6 +624,7 @@ async function importLocalData(file) {
       questions: normalizeNoteList(imported.notes.questions, 'questions')
     };
     if (typeof imported.aiEnabled === 'boolean') state.aiEnabled = imported.aiEnabled;
+    if (typeof imported.syncEnabled === 'boolean') state.syncEnabled = imported.syncEnabled;
     if (imported.document) state.document = normalizeDocument(imported.document);
     persist();
     closeModal('backupModal');
@@ -584,6 +633,7 @@ async function importLocalData(file) {
     const toggle = $('#aiToggle');
     toggle.classList.toggle('on', state.aiEnabled);
     toggle.setAttribute('aria-checked', String(state.aiEnabled));
+    syncToggleState();
     applyDocumentState();
     renderNotes();
     showToast('本地判断数据已恢复');
@@ -739,6 +789,7 @@ function bindGlobal() {
     importDocument(file);
   });
   $('#settingsButton').addEventListener('click', () => openModal('backupModal'));
+  $('#syncToggle').addEventListener('change', event => setSyncMode(event.target.checked));
   $('#documentSearch')?.addEventListener('input', renderDocumentPicker);
   $('#exportData').addEventListener('click', exportLocalData);
   $('#exportMarkdown').addEventListener('click', exportMarkdown);
@@ -763,6 +814,8 @@ function bindGlobal() {
   document.addEventListener('click', event => { if (event.target.closest('#noteMenu')) showToast('笔记空间保持原始顺序，暂不自动归类'); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('focus-mode') && !$$('.modal-backdrop:not(.hidden)').length) toggleFocusMode(); });
   bindReaderWorkspace();
+  syncToggleState();
+  if (!state.syncEnabled) setSyncStatus('本地草稿 · 仅本地');
 }
 
 hydrate();

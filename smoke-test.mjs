@@ -8,7 +8,7 @@ const css = read('styles.css');
 const db = read('db.mjs');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 
-for (const id of ['aiToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'uncertaintyCount', 'exportMarkdown']) {
+for (const id of ['aiToggle', 'syncToggle', 'notesScroll', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'uncertaintyCount', 'exportMarkdown']) {
   assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
 }
 assert.match(html, /id="introSplash"/);
@@ -18,7 +18,7 @@ assert.match(html, /class="intro-cinema-frame"/);
 assert.match(html, /class="intro-cinema-mark"/);
 assert.match(html, /class="intro-cinema-status"/);
 assert.doesNotMatch(html, /intro-botanical|botanicalOcclusion|intro-stem|intro-flower/);
-for (const functionName of ['normalizeNote', 'normalizeDocument', 'renderStartView', 'saveJudgement', 'saveQuestions', 'exportLocalData', 'exportMarkdown', 'copyCitation', 'importLocalData', 'renderSearchResults', 'importDocument', 'renderUncertaintyView', 'toggleJudgementStatus']) {
+for (const functionName of ['normalizeNote', 'normalizeDocument', 'renderStartView', 'saveJudgement', 'saveQuestions', 'exportLocalData', 'exportMarkdown', 'copyCitation', 'importLocalData', 'renderSearchResults', 'importDocument', 'renderUncertaintyView', 'toggleJudgementStatus', 'setSyncMode', 'enableRemoteSync']) {
   assert.match(js, new RegExp(`function ${functionName}\\(`), `missing function ${functionName}`);
 }
 assert.match(js, /function runIntroAnimation\(/);
@@ -30,6 +30,9 @@ assert.match(js, /async function selectDocument\(/);
 assert.match(js, /const query = \$\('#documentSearch'\)/);
 assert.match(js, /data-action="copy-citation"/);
 assert.match(js, /event\.key\.toLowerCase\(\) === 'k'/);
+assert.match(js, /state\.syncEnabled/);
+assert.match(js, /setSyncStatus\('本地草稿 · 仅本地'/);
+assert.match(css, /\.sync-preference/);
 assert.match(js, /id="startTitle"/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
 assert.match(css, /\.focus-mode \.sidebar/);

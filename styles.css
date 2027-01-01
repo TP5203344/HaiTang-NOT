@@ -206,6 +206,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px
 .modal-kicker { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--lavender-ink); font-size: 10px; font-weight: 800; letter-spacing: .13em; }
 .modal h2 { margin: 0 0 9px; font-size: 20px; letter-spacing: -.03em; }
 .modal-copy { margin: 0 0 20px; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.sync-preference { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 14px; padding: 12px 13px; border: 1px solid rgba(133, 148, 173, .2); border-radius: 11px; background: rgba(250, 251, 255, .78); color: var(--ink); cursor: pointer; }
+.sync-preference span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.sync-preference strong { font-size: 12px; }
+.sync-preference small { color: var(--ink-faint); font-size: 10px; line-height: 1.5; }
+.sync-preference input { width: 34px; height: 20px; flex: 0 0 auto; accent-color: var(--rose); }
 .question-list { display: flex; flex-direction: column; gap: 8px; }
 .question-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px 13px; border: 1px solid #e4e2f0; border-radius: 10px; background: #fcfbff; color: #4d4b72; font-size: 13px; line-height: 1.5; }
 .question-option input { margin-top: 3px; accent-color: var(--lavender-ink); }
