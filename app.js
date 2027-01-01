@@ -133,6 +133,7 @@ function showToast(message) {
 
 let remoteReady = false;
 let remoteSyncTimer = 0;
+let searchRequestId = 0;
 
 function setSyncStatus(label, online = false) {
   const status = $('#syncStatus');
@@ -503,13 +504,25 @@ function renderSearchResults(query = '') {
     results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">⌕</div><strong>输入关键词开始搜索</strong><span>搜索当前工作区里的高亮、判断和追问。</span></div>';
     return;
   }
-  const allNotes = Object.values(state.notes).flat().filter(note => `${note.content || ''} ${note.quote || ''}`.toLowerCase().includes(normalized));
-  if (!allNotes.length) {
-    results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">○</div><strong>没有找到匹配内容</strong><span>试试更短的关键词，或回到阅读页继续标记。</span></div>';
+  const renderMatches = allNotes => {
+    if (!allNotes.length) {
+      results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">○</div><strong>没有找到匹配内容</strong><span>试试更短的关键词，或回到阅读页继续标记。</span></div>';
+      return;
+    }
+    results.innerHTML = allNotes.slice(0, 12).map(note => `<button class="search-result" type="button" data-search-note="${escapeHTML(note.id)}"><div class="search-result-head"><span class="search-result-type">${note.type === 'judgement' ? '我的判断' : note.type === 'question' ? '追问候选' : '未消化高亮'}</span><span class="search-result-time">${escapeHTML(note.time || '')}</span></div><p>${escapeHTML(note.content || note.quote || '')}</p></button>`).join('');
+    $$('.search-result', results).forEach(result => result.addEventListener('click', () => { closeModal('searchModal'); showToast('已定位到工作区笔记。阅读定位将在 PDF 接入后可用'); }));
+  };
+  const localMatches = () => Object.values(state.notes).flat().filter(note => `${note.content || ''} ${note.quote || ''}`.toLowerCase().includes(normalized));
+  if (!remoteReady) {
+    renderMatches(localMatches());
     return;
   }
-  results.innerHTML = allNotes.slice(0, 12).map(note => `<button class="search-result" type="button" data-search-note="${escapeHTML(note.id)}"><div class="search-result-head"><span class="search-result-type">${note.type === 'judgement' ? '我的判断' : note.type === 'question' ? '追问候选' : '未消化高亮'}</span><span class="search-result-time">${escapeHTML(note.time || '')}</span></div><p>${escapeHTML(note.content || note.quote || '')}</p></button>`).join('');
-  $$('.search-result', results).forEach(result => result.addEventListener('click', () => { closeModal('searchModal'); showToast('已定位到本地笔记。阅读定位将在 PDF 接入后可用'); }));
+  const requestId = ++searchRequestId;
+  results.innerHTML = '<div class="empty-state compact-empty"><div class="empty-icon">⌕</div><strong>正在搜索工作区</strong><span>正在读取已同步的判断痕迹。</span></div>';
+  fetch(`/api/search?q=${encodeURIComponent(query.trim())}`, { headers: { Accept: 'application/json' } })
+    .then(response => response.ok ? response.json() : Promise.reject(new Error('search failed')))
+    .then(payload => { if (requestId === searchRequestId) renderMatches(Array.isArray(payload.results) ? payload.results : []); })
+    .catch(() => { if (requestId === searchRequestId) renderMatches(localMatches()); });
 }
 
 async function importDocument(file) {

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const dataDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'haitang-integration-'));
+const port = 4300 + Math.floor(Math.random() * 400);
+const child = spawn(process.execPath, ['server.mjs'], {
+  cwd: root,
+  env: { ...process.env, PORT: String(port), HAITANG_DATA_DIR: dataDirectory },
+  stdio: ['ignore', 'pipe', 'pipe']
+});
+const base = `http://127.0.0.1:${port}`;
+
+async function waitForHealth() {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    try {
+      const response = await fetch(`${base}/api/health`);
+      if (response.ok) return response.json();
+    } catch (_) {}
+    await new Promise(resolve => setTimeout(resolve, 80));
+  }
+  throw new Error('server did not become ready');
+}
+
+try {
+  const health = await waitForHealth();
+  assert.equal(health.ok, true);
+  assert.equal(health.database, 'sqlite');
+
+  const bootstrap = await (await fetch(`${base}/api/bootstrap`)).json();
+  assert.equal(bootstrap.document.id, 'doc-demo');
+  assert.equal(bootstrap.notes.unprocessed.length, 1);
+
+  const search = await (await fetch(`${base}/api/search?q=不顺畅`)).json();
+  assert.equal(search.results.length, 1);
+  assert.equal(search.results[0].id, 'j1');
+
+  const snapshot = {
+    document: bootstrap.document,
+    notes: {
+      ...bootstrap.notes,
+      judgement: bootstrap.notes.judgement.map((note, index) => index === 0 ? { ...note, status: 'settled' } : note)
+    },
+    aiEnabled: false
+  };
+  const saved = await (await fetch(`${base}/api/snapshot`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(snapshot) })).json();
+  assert.equal(saved.notes.judgement[0].status, 'settled');
+
+  const updated = await (await fetch(`${base}/api/notes/j1`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'open' }) })).json();
+  assert.equal(updated.status, 'open');
+
+  const created = await (await fetch(`${base}/api/documents`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: '集成测试文档', quote: '测试高亮', content: '等待判断' }) })).json();
+  assert.equal(created.document.title, '集成测试文档');
+  assert.equal(created.notes.unprocessed.length, 1);
+  assert.equal(fs.existsSync(path.join(dataDirectory, 'haitang.sqlite')), true);
+  console.log('海棠 integration test passed');
+} finally {
+  if (!child.killed) child.kill();
+  await new Promise(resolve => child.once('close', resolve));
+  fs.rmSync(dataDirectory, { recursive: true, force: true, maxRetries: 4, retryDelay: 50 });
+}

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
-const dataDirectory = path.join(root, 'data');
+const dataDirectory = path.resolve(process.env.HAITANG_DATA_DIR || path.join(root, 'data'));
 fs.mkdirSync(dataDirectory, { recursive: true });
 const databasePath = path.join(dataDirectory, 'haitang.sqlite');
 const db = new DatabaseSync(databasePath);
@@ -93,19 +93,26 @@ export function replaceSnapshot(snapshot = {}) {
   try {
     db.prepare('DELETE FROM notes WHERE document_id = ?').run(documentId);
     db.prepare('DELETE FROM questions WHERE document_id = ?').run(documentId);
+    const noteIds = new Set();
     for (const type of ['unprocessed', 'judgement']) {
       for (const note of Array.isArray(notes[type]) ? notes[type] : []) {
         const id = cleanString(note.id, makeId(type === 'judgement' ? 'j' : 'h'));
         const content = cleanString(note.content);
         if (!content) continue;
+        if (noteIds.has(id)) continue;
+        noteIds.add(id);
         const status = type === 'judgement' && note.status === 'settled' ? 'settled' : 'open';
         insertNote.run(id, documentId, type, cleanString(note.quote), content, status, cleanString(note.time, '刚刚'), 0, timestamp, timestamp);
       }
     }
+    const questionIds = new Set();
     for (const question of Array.isArray(notes.questions) ? notes.questions : []) {
       const content = cleanString(question.content);
       if (!content) continue;
-      insertQuestion.run(cleanString(question.id, makeId('q')), documentId, null, content, 'ai', cleanString(question.time, '刚刚'), timestamp);
+      const id = cleanString(question.id, makeId('q'));
+      if (questionIds.has(id)) continue;
+      questionIds.add(id);
+      insertQuestion.run(id, documentId, null, content, 'ai', cleanString(question.time, '刚刚'), timestamp);
     }
     db.prepare('INSERT INTO cognition_events (id, document_id, event_type, payload_json, occurred_at) VALUES (?, ?, ?, ?, ?)').run(makeId('event'), documentId, 'snapshot_sync', JSON.stringify({ source: 'browser' }), timestamp);
     db.exec('COMMIT');

@@ -33,10 +33,13 @@ async function readJson(req) {
     if (body.length > 1_000_000) throw new Error('request too large');
   }
   if (!body.trim()) return {};
-  return JSON.parse(body);
+  const payload = JSON.parse(body);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw Object.assign(new Error('invalid request'), { code: 'INVALID_REQUEST' });
+  return payload;
 }
 
 async function handleApi(req, res, url) {
+  if (!['GET', 'POST', 'PATCH'].includes(req.method)) return sendJson(res, 405, { error: 'method_not_allowed' });
   if (req.method === 'GET' && url.pathname === '/api/health') return sendJson(res, 200, health());
   if (req.method === 'GET' && url.pathname === '/api/bootstrap') return sendJson(res, 200, getBootstrap());
   if (req.method === 'GET' && url.pathname === '/api/search') return sendJson(res, 200, { results: searchNotes(url.searchParams.get('q') || '') });
@@ -50,7 +53,7 @@ async function handleApi(req, res, url) {
     }
     return sendJson(res, 404, { error: 'route_not_found' });
   } catch (error) {
-    const clientError = error instanceof SyntaxError || error.message === 'request too large';
+    const clientError = error instanceof SyntaxError || error.code === 'INVALID_REQUEST' || error.message === 'request too large';
     return sendJson(res, clientError ? 400 : 500, { error: clientError ? 'invalid_request' : 'server_error' });
   }
 }

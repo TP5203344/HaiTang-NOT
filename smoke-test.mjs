@@ -24,6 +24,7 @@ for (const functionName of ['normalizeNote', 'normalizeDocument', 'renderStartVi
 assert.match(js, /function runIntroAnimation\(/);
 assert.match(js, /async function hydrateRemote\(/);
 assert.match(js, /fetch\('\/api\/bootstrap'/);
+assert.match(js, /fetch\(`\/api\/search\?q=/);
 assert.match(js, /id="startTitle"/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
 assert.match(css, /\.focus-mode \.sidebar/);
@@ -41,4 +42,5 @@ assert.match(db, /CREATE TABLE IF NOT EXISTS cognition_events/);
 assert.match(db, /export function replaceSnapshot\(/);
 assert.equal(manifest.name, '海棠 Not · 判断的痕迹');
 assert.equal(fs.existsSync(new URL('./netlify.toml', import.meta.url)), true);
+assert.equal(fs.existsSync(new URL('./integration-test.mjs', import.meta.url)), true);
 console.log('海棠 smoke test passed');
