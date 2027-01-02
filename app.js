@@ -444,17 +444,13 @@ function openModal(id) { const modal = $(`#${id}`); if (!modal) return; modal.cl
 function closeModal(id) { const modal = $(`#${id}`); if (!modal) return; modal.classList.add('hidden'); modal.setAttribute('aria-hidden', 'true'); }
 
 function renderStartView() {
-  const documentTitle = escapeHTML(state.document.title || '未命名文档');
-  return `<section class="start-view draft-paper-view" aria-labelledby="startTitle">
+  return `<section class="start-view draft-paper-view" aria-label="海棠 Not 空白草稿纸">
     <div class="draft-floating-toolbar" role="toolbar" aria-label="草稿纸工具栏">
       <div class="draft-toolbar-brand"><span class="draft-toolbar-mark">海</span><strong>海棠 Not</strong><small>草稿纸</small></div>
       <div class="draft-toolbar-actions"><button class="toolbar-button" type="button" data-start-action="reader">打开阅读</button><button class="toolbar-button primary" type="button" data-start-action="document">添加文档</button></div>
     </div>
-    <article class="draft-sheet" aria-label="海棠 Not 草稿纸">
-      <div class="draft-sheet-meta"><span>今日草稿</span><span>${documentTitle}</span></div>
+    <article class="draft-sheet" aria-label="空白草稿纸">
       <div class="draft-sheet-lines" aria-hidden="true"></div>
-      <div class="draft-sheet-copy"><span class="draft-sheet-kicker">一处停留</span><h1 id="startTitle">把还没想清楚的地方，<em>留在纸上。</em></h1><p>从当前文档开始，写下你真正想保留的那一句。海棠不会替你完成判断。</p><button class="draft-start-button" type="button" data-start-action="reader">在阅读中开始书写 <span>→</span></button></div>
-      <div class="draft-sheet-footer"><span>未消化 ${state.notes.unprocessed.length}</span><span>判断 ${state.notes.judgement.length}</span><span>追问 ${state.notes.questions.length}</span></div>
     </article>
     <div class="recording-bar" role="toolbar" aria-label="本地录音工具栏"><div class="recording-copy"><span class="recording-dot" id="recordingDot"></span><div><strong id="recordingStatus">录音停在这里</strong><small>录音只保存在当前设备，结束后可下载为音频文件</small></div></div><button class="recording-button" id="recordButton" type="button">开始录音</button></div>
   </section>`;

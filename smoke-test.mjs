@@ -44,7 +44,10 @@ assert.match(css, /\.sync-preference/);
 for (const vendorFile of ['vendor/mammoth.browser.min.js', 'vendor/xlsx.full.min.js', 'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/LICENSES.md']) {
   assert.equal(fs.existsSync(new URL(`./${vendorFile}`, import.meta.url)), true, `missing vendor asset ${vendorFile}`);
 }
-assert.match(js, /id="startTitle"/);
+assert.match(js, /class="draft-sheet"/);
+assert.doesNotMatch(js, /今日草稿<\/span>|把还没想清楚的地方，<em>|在阅读中开始书写 <span>/);
+assert.match(css, /@media \(min-width: 641px\) and \(max-width: 1100px\)/);
+assert.match(css, /\.draft-paper-view \.draft-sheet \{ min-height: calc\(100dvh - 178px\); \}/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
 assert.match(css, /\.focus-mode \.sidebar/);
 assert.match(css, /button:focus-visible/);
