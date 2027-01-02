@@ -616,6 +616,25 @@ function finishRecording() {
 }
 
 async function toggleRecording() {
+  const nativeRecorder = window.HaitangNative;
+  if (nativeRecorder?.startRecording && nativeRecorder?.stopRecording) {
+    if (state.recording) {
+      const saved = nativeRecorder.stopRecording();
+      state.recording = false;
+      clearInterval(recordingTimer);
+      recordingTimer = 0;
+      updateRecordingUI();
+      showToast(saved ? '录音已保存到下载文件夹' : '录音结束失败');
+      return;
+    }
+    const started = nativeRecorder.startRecording();
+    if (!started) return showToast('无法访问麦克风，请检查系统权限');
+    state.recording = true;
+    recordingStartedAt = Date.now();
+    updateRecordingUI();
+    recordingTimer = window.setInterval(updateRecordingUI, 1000);
+    return;
+  }
   if (state.recording && mediaRecorder) {
     finishRecording();
     return;

@@ -68,7 +68,7 @@ gradle :app:assembleDebug
 adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-仓库根目录的 `dist/haitang-not-android-debug.apk` 是本次构建并验证过的安装包。原生壳默认以本地资源运行，SQLite 后端仍由电脑端 `server.mjs` 提供，应用在后端不可用时会继续使用本地草稿模式。
+仓库根目录的 `dist/haitang-not-android-debug.apk` 是本次构建并验证过的安装包。原生壳默认以本地资源运行，录音使用 Android 原生 `MediaRecorder` 并保存到平板的 `Download/海棠 Not`，SQLite 后端仍由电脑端 `server.mjs` 提供，应用在后端不可用时会继续使用本地草稿模式。
 
 后端提供以下接口。
 
