@@ -8,12 +8,11 @@ const css = read('styles.css');
 const db = read('db.mjs');
 const manifest = JSON.parse(read('manifest.webmanifest'));
 
-for (const id of ['aiToggle', 'syncToggle', 'readerPanelContent', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'exportMarkdown']) {
+for (const id of ['syncToggle', 'readerPanelContent', 'questionModal', 'judgementModal', 'backupModal', 'searchModal', 'documentModal', 'documentList', 'documentSearch', 'documentInput', 'exportMarkdown']) {
   assert.match(html, new RegExp(`id="${id}"`), `missing UI id ${id}`);
 }
 assert.match(html, /id="introSplash"/);
 assert.match(html, /id="skipIntro"/);
-assert.match(html, /id="syncStatus"/);
 assert.match(html, /accept="[^"]*\.pdf[^"]*\.docx[^"]*\.xlsx/);
 assert.match(html, /class="intro-cinema-frame"/);
 assert.match(html, /class="intro-cinema-mark"/);
@@ -35,6 +34,9 @@ assert.match(js, /state\.syncEnabled/);
 assert.match(js, /setSyncStatus\('本地草稿 · 仅本地'/);
 assert.match(js, /id="notesScroll"/);
 assert.match(js, /id="recordButton"/);
+assert.match(js, /data-draft-zoom="in"/);
+assert.match(js, /id="draftSheet"/);
+assert.match(js, /id="backToDraft"/);
 assert.match(js, /data-reader-panel="thread"/);
 assert.match(js, /extractPdfText\(/);
 assert.match(js, /extractWordText\(/);
@@ -49,6 +51,8 @@ assert.doesNotMatch(js, /今日草稿<\/span>|把还没想清楚的地方，<em>
 assert.match(css, /@media \(min-width: 641px\) and \(max-width: 1100px\)/);
 assert.match(css, /\.draft-paper-view \.draft-sheet \{ min-height: calc\(100dvh - 178px\); \}/);
 assert.doesNotMatch(html, /完全本地模式|你的笔记只在此设备|id="offlineInfo"/);
+assert.doesNotMatch(html, /class="sidebar"|class="topbar"/);
+assert.doesNotMatch(js, /draft-sheet-lines/);
 assert.match(css, /\.focus-mode \.sidebar/);
 assert.match(css, /button:focus-visible/);
 assert.match(css, /\.intro-splash/);

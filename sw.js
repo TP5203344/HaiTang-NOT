@@ -1,4 +1,4 @@
-const CACHE_NAME = 'haitang-shell-v15';
+const CACHE_NAME = 'haitang-shell-v16';
 const CORE_ASSETS = ['/', '/index.html', '/styles.css', '/app.js', '/manifest.webmanifest', '/icon.svg', '/vendor/mammoth.browser.min.js', '/vendor/xlsx.full.min.js', '/vendor/pdf.min.mjs', '/vendor/pdf.worker.min.mjs'];
 
 self.addEventListener('install', event => {

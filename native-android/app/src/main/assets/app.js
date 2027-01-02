@@ -447,11 +447,9 @@ function renderStartView() {
   return `<section class="start-view draft-paper-view" aria-label="海棠 Not 空白草稿纸">
     <div class="draft-floating-toolbar" role="toolbar" aria-label="草稿纸工具栏">
       <div class="draft-toolbar-brand"><span class="draft-toolbar-mark">海</span><strong>海棠 Not</strong><small>草稿纸</small></div>
-      <div class="draft-toolbar-actions"><button class="toolbar-button" type="button" data-start-action="reader">打开阅读</button><button class="toolbar-button primary" type="button" data-start-action="document">添加文档</button></div>
+      <div class="draft-toolbar-actions"><div class="draft-paper-zoom" aria-label="纸张缩放"><button class="toolbar-button" type="button" data-draft-zoom="out" aria-label="缩小纸张">−</button><span id="draftZoomLabel">100%</span><button class="toolbar-button" type="button" data-draft-zoom="in" aria-label="放大纸张">＋</button><button class="toolbar-button quiet" type="button" data-draft-zoom="reset">复位</button></div><button class="toolbar-button" type="button" data-start-action="reader">打开阅读</button><button class="toolbar-button primary" type="button" data-start-action="document">添加文档</button></div>
     </div>
-    <article class="draft-sheet" aria-label="空白草稿纸">
-      <div class="draft-sheet-lines" aria-hidden="true"></div>
-    </article>
+    <div class="draft-sheet-viewport"><article class="draft-sheet" id="draftSheet" aria-label="空白草稿纸"></article></div>
     <div class="recording-bar" role="toolbar" aria-label="本地录音工具栏"><div class="recording-copy"><span class="recording-dot" id="recordingDot"></span><div><strong id="recordingStatus">录音停在这里</strong><small>录音只保存在当前设备，结束后可下载为音频文件</small></div></div><button class="recording-button" id="recordButton" type="button">开始录音</button></div>
   </section>`;
 }
@@ -471,12 +469,19 @@ function switchView(view) {
       const action = button.dataset.startAction;
       if (action === 'reader') switchView('reader');
       if (action === 'uncertainty') switchView('uncertainty');
-      if (action === 'document') $('#addDocument')?.click();
+      if (action === 'document') $('#documentInput')?.click();
       if (action === 'judgement') {
         switchView('reader');
         openJudgementComposer();
       }
     }));
+    $$('[data-draft-zoom]', stage).forEach(button => button.addEventListener('click', () => {
+      const action = button.dataset.draftZoom;
+      if (action === 'reset') state.zoom = 100;
+      else setZoom(action === 'in' ? 10 : -10);
+      applyZoom();
+    }));
+    applyZoom();
     return;
   }
   if (view === 'reader') {
@@ -499,7 +504,7 @@ function switchView(view) {
 
 const graphMarkup = `<svg viewBox="0 0 650 365" role="img" aria-label="笔记关系图"><line class="graph-edge" x1="145" y1="95" x2="326" y2="172"/><line class="graph-edge tension" x1="326" y1="172" x2="500" y2="106"/><line class="graph-edge" x1="326" y1="172" x2="458" y2="280"/><line class="graph-edge" x1="145" y1="95" x2="196" y2="280"/><g class="graph-node" transform="translate(145 95)"><circle r="42" fill="#fff8dc" stroke="#e3bd5b"/><text class="node-label" text-anchor="middle" y="-3">未消化</text><text text-anchor="middle" y="13">高亮 · 01</text></g><g class="graph-node" transform="translate(326 172)"><circle r="52" fill="#fff1f4" stroke="#d77889"/><text class="node-label" text-anchor="middle" y="-3">我的判断</text><text text-anchor="middle" y="13">保留不顺畅</text></g><g class="graph-node" transform="translate(500 106)"><circle r="45" fill="#f1f0fb" stroke="#aaa7d9"/><text class="node-label" text-anchor="middle" y="-3">追问</text><text text-anchor="middle" y="13">依赖哪一假设？</text></g><g class="graph-node" transform="translate(458 280)"><circle r="45" fill="#fff1f4" stroke="#d77889"/><text class="node-label" text-anchor="middle" y="-3">我的判断</text><text text-anchor="middle" y="13">问题不是答案</text></g><g class="graph-node" transform="translate(196 280)"><circle r="37" fill="#f7f8fa" stroke="#cfd5dc"/><text class="node-label" text-anchor="middle" y="-3">未归类</text><text text-anchor="middle" y="13">高亮 · 02</text></g><text x="399" y="128" fill="#bf6675" font-size="10">张力候选</text></svg>`;
 
-const readerWorkspaceMarkup = `<section class="reader-column" aria-label="文档阅读区"><div class="reader-toolbar"><div class="reader-title-group"><div class="doc-eyebrow">研究札记 · 2026.12.30</div><h1>AI时代的判断力</h1><div class="doc-meta"><span>第 3 页，共 8 页</span><span class="dot-divider">·</span><span>上次阅读 14 分钟前</span></div></div><div class="reader-controls"><button class="toolbar-button" id="zoomOut" type="button">−</button><span id="zoomLabel">100%</span><button class="toolbar-button" id="zoomIn" type="button">＋</button><span class="toolbar-divider"></span><button class="toolbar-button quiet" id="focusMode" type="button">专注</button><div class="reader-panel-switcher" role="tablist" aria-label="阅读工作区"><button class="toolbar-button panel-tab active" data-reader-panel="notes" type="button" role="tab">笔记</button><button class="toolbar-button panel-tab" data-reader-panel="thread" type="button" role="tab">脉络</button><button class="toolbar-button panel-tab" data-reader-panel="review" type="button" role="tab">回顾</button><button class="toolbar-button panel-tab" data-reader-panel="uncertainty" type="button" role="tab">悬而未决</button></div></div></div><div class="reader-canvas" id="readerCanvas"><div class="paper" id="paper"><div class="paper-kicker">第二章　把答案放远一点</div><h2>真正稀缺的不是笔记，而是判断的痕迹</h2><p class="lead">AI 正在把总结、分类和问答变成默认动作。于是，工具越来越擅长替我们整理已经知道的东西，却很少为那些还没有想清楚的地方留下空间。</p><p>判断力的形成，往往发生在不顺畅的地方。读到一段论证时停下来，怀疑一个前提；把两条看似无关的批注放在一起，发现它们之间有张力；决定一条高亮并不值得保留。这些动作很慢，却是知识真正变成自己的时刻。</p><div class="pull-quote"><span class="quote-mark">“</span><span>如果把 AI 关掉之后，你仍然愿意打开它，这才是一个笔记工具的长期价值。</span></div><p>因此，海棠 Not 不把高亮直接变成摘要，也不替用户完成判断。每一条新高亮都会先停留在<span class="text-highlight" data-highlight="h1">“已标记，未消化”</span>的状态。用户可以在下一次阅读时把它拉入笔记空间，写下它为什么值得留下。</p><p>AI 可以帮助我们提出更好的问题。它可以提醒：这个结论依赖了哪一个假设？它和你在前一页写下的判断之间，是支持还是张力？问题会停留在卡片上，答案仍然需要由人自己慢慢写出来。</p><div class="page-note"><span class="page-note-line"></span><span>海棠阅读样章 · 试用文档</span></div><div class="page-number">03</div></div></div><div class="reader-hint"><span class="hint-dot"></span> 选中一段文字后，可以保留高亮或写下判断</div></section><aside class="notes-rail" aria-label="阅读工作区面板"><div class="notes-header"><div><div class="notes-eyebrow">这份文档</div><h2 id="readerPanelTitle">笔记空间</h2></div><button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button></div><div id="readerPanelContent"></div></aside>`;
+const readerWorkspaceMarkup = `<section class="reader-column" aria-label="文档阅读区"><div class="reader-toolbar"><div class="reader-title-group"><div class="doc-eyebrow">研究札记 · 2026.12.30</div><h1>AI时代的判断力</h1><div class="doc-meta"><span>第 3 页，共 8 页</span><span class="dot-divider">·</span><span>上次阅读 14 分钟前</span></div></div><div class="reader-controls"><button class="toolbar-button quiet" id="backToDraft" type="button">草稿</button><button class="toolbar-button" id="zoomOut" type="button">−</button><span id="zoomLabel">100%</span><button class="toolbar-button" id="zoomIn" type="button">＋</button><span class="toolbar-divider"></span><button class="toolbar-button quiet" id="focusMode" type="button">专注</button><div class="reader-panel-switcher" role="tablist" aria-label="阅读工作区"><button class="toolbar-button panel-tab active" data-reader-panel="notes" type="button" role="tab">笔记</button><button class="toolbar-button panel-tab" data-reader-panel="thread" type="button" role="tab">脉络</button><button class="toolbar-button panel-tab" data-reader-panel="review" type="button" role="tab">回顾</button><button class="toolbar-button panel-tab" data-reader-panel="uncertainty" type="button" role="tab">悬而未决</button></div></div></div><div class="reader-canvas" id="readerCanvas"><div class="paper" id="paper"><div class="paper-kicker">第二章　把答案放远一点</div><h2>真正稀缺的不是笔记，而是判断的痕迹</h2><p class="lead">AI 正在把总结、分类和问答变成默认动作。于是，工具越来越擅长替我们整理已经知道的东西，却很少为那些还没有想清楚的地方留下空间。</p><p>判断力的形成，往往发生在不顺畅的地方。读到一段论证时停下来，怀疑一个前提；把两条看似无关的批注放在一起，发现它们之间有张力；决定一条高亮并不值得保留。这些动作很慢，却是知识真正变成自己的时刻。</p><div class="pull-quote"><span class="quote-mark">“</span><span>如果把 AI 关掉之后，你仍然愿意打开它，这才是一个笔记工具的长期价值。</span></div><p>因此，海棠 Not 不把高亮直接变成摘要，也不替用户完成判断。每一条新高亮都会先停留在<span class="text-highlight" data-highlight="h1">“已标记，未消化”</span>的状态。用户可以在下一次阅读时把它拉入笔记空间，写下它为什么值得留下。</p><p>AI 可以帮助我们提出更好的问题。它可以提醒：这个结论依赖了哪一个假设？它和你在前一页写下的判断之间，是支持还是张力？问题会停留在卡片上，答案仍然需要由人自己慢慢写出来。</p><div class="page-note"><span class="page-note-line"></span><span>海棠阅读样章 · 试用文档</span></div><div class="page-number">03</div></div></div><div class="reader-hint"><span class="hint-dot"></span> 选中一段文字后，可以保留高亮或写下判断</div></section><aside class="notes-rail" aria-label="阅读工作区面板"><div class="notes-header"><div><div class="notes-eyebrow">这份文档</div><h2 id="readerPanelTitle">笔记空间</h2></div><button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button></div><div id="readerPanelContent"></div></aside>`;
 
 function renderNotesPanel() {
   return `<div class="notes-tabs" role="tablist"><button class="notes-tab active" data-tab="unprocessed" type="button" role="tab" aria-selected="true">未消化 <span id="unprocessedCount">${state.notes.unprocessed.length}</span></button><button class="notes-tab" data-tab="judgement" type="button" role="tab" aria-selected="false">判断笔记 <span id="judgementCount">${state.notes.judgement.length}</span></button><button class="notes-tab" data-tab="questions" type="button" role="tab" aria-selected="false">追问 <span id="questionCount">${state.notes.questions.length}</span></button></div><div class="notes-scroll" id="notesScroll"></div><div class="notes-footer"><button class="new-judgement" id="newJudgement" type="button"><span>＋</span> 写一条判断笔记</button><div class="notes-footnote"><span class="ink-dot"></span> 判断笔记只能由你写下</div></div>`;
@@ -559,17 +564,25 @@ function bindReaderWorkspace() {
   }));
   $('#zoomIn')?.addEventListener('click', () => setZoom(10));
   $('#zoomOut')?.addEventListener('click', () => setZoom(-10));
+  $('#backToDraft')?.addEventListener('click', () => switchView('start'));
   $('#focusMode')?.addEventListener('click', toggleFocusMode);
   $$('.panel-tab').forEach(tab => tab.addEventListener('click', () => renderReaderPanel(tab.dataset.readerPanel)));
+  applyZoom();
   applyDocumentState();
   renderReaderPanel(state.readerPanel);
 }
 
 function setZoom(delta) {
-  state.zoom = Math.min(130, Math.max(80, state.zoom + delta));
-  const paper = $('#paper');
-  if (paper) paper.style.transform = `scale(${state.zoom / 100})`;
-  if ($('#zoomLabel')) $('#zoomLabel').textContent = `${state.zoom}%`;
+  state.zoom = delta === 0 ? 100 : Math.min(160, Math.max(60, state.zoom + delta));
+  applyZoom();
+}
+
+function applyZoom() {
+  $$('[data-zoom-target]').forEach(target => { target.style.transform = `scale(${state.zoom / 100})`; });
+  const zoom = `scale(${state.zoom / 100})`;
+  if ($('#paper')) $('#paper').style.transform = zoom;
+  if ($('#draftSheet')) $('#draftSheet').style.transform = zoom;
+  $$('#zoomLabel, #draftZoomLabel').forEach(label => { label.textContent = `${state.zoom}%`; });
 }
 
 function toggleFocusMode() {
@@ -947,7 +960,7 @@ function renderUncertaintyView() {
 function bindGlobal() {
   $$('.nav-item').forEach(item => item.addEventListener('click', () => switchView(item.dataset.view)));
   syncNavigation();
-  $('#aiToggle').addEventListener('click', () => {
+  $('#aiToggle')?.addEventListener('click', () => {
     state.aiEnabled = !state.aiEnabled;
     const toggle = $('#aiToggle');
     toggle.classList.toggle('on', state.aiEnabled);
@@ -955,13 +968,13 @@ function bindGlobal() {
     persist();
     showToast(state.aiEnabled ? '辅助已开启。它只会生成追问候选，不会替你回答' : '辅助已关闭，回到纯笔记状态');
   });
-  if (state.aiEnabled) { $('#aiToggle').classList.add('on'); $('#aiToggle').setAttribute('aria-checked', 'true'); }
+  if (state.aiEnabled) { $('#aiToggle')?.classList.add('on'); $('#aiToggle')?.setAttribute('aria-checked', 'true'); }
   $('#saveQuestions').addEventListener('click', saveQuestions);
   $('#saveJudgement').addEventListener('click', saveJudgement);
   $$('[data-close-modal]').forEach(button => button.addEventListener('click', () => closeModal(button.dataset.closeModal)));
   $$('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', event => { if (event.target === backdrop) closeModal(backdrop.id); }));
   document.addEventListener('keydown', event => { if (event.key === 'Escape') $$('.modal-backdrop:not(.hidden)').forEach(modal => closeModal(modal.id)); });
-  $('#addDocument').addEventListener('click', () => $('#documentInput').click());
+  $('#addDocument')?.addEventListener('click', () => $('#documentInput').click());
   $('.document-row')?.addEventListener('click', openDocumentPicker);
   $('#documentInput').addEventListener('change', event => {
     const input = event.target;
@@ -969,7 +982,7 @@ function bindGlobal() {
     input.value = '';
     importDocument(file);
   });
-  $('#settingsButton').addEventListener('click', () => openModal('backupModal'));
+  $('#settingsButton')?.addEventListener('click', () => openModal('backupModal'));
   $('#syncToggle').addEventListener('change', event => setSyncMode(event.target.checked));
   $('#documentSearch')?.addEventListener('input', renderDocumentPicker);
   $('#exportData').addEventListener('click', exportLocalData);
@@ -981,7 +994,7 @@ function bindGlobal() {
     input.value = '';
     importLocalData(file);
   });
-  $('#searchButton').addEventListener('click', () => { openModal('searchModal'); $('#searchInput').value = ''; renderSearchResults(); setTimeout(() => $('#searchInput').focus(), 0); });
+  $('#searchButton')?.addEventListener('click', () => { openModal('searchModal'); $('#searchInput').value = ''; renderSearchResults(); setTimeout(() => $('#searchInput').focus(), 0); });
   $('#searchInput').addEventListener('input', event => renderSearchResults(event.target.value));
   document.addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
