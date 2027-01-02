@@ -59,6 +59,7 @@ assert.match(read('sw.js'), /self\.addEventListener\('fetch'/);
 assert.match(read('sw.js'), /requestUrl\.search = ''/);
 assert.match(read('server.mjs'), /path\.relative\(root, filePath\)/);
 assert.match(read('server.mjs'), /url\.pathname\.startsWith\('\/api\/'\)/);
+assert.match(read('server.mjs'), /process\.env\.HOST/);
 assert.match(db, /CREATE TABLE IF NOT EXISTS documents/);
 assert.match(db, /CREATE TABLE IF NOT EXISTS cognition_events/);
 assert.match(db, /export function replaceSnapshot\(/);
