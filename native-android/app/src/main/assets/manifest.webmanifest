@@ -1,0 +1,13 @@
+{
+  "name": "海棠 Not · 判断的痕迹",
+  "short_name": "海棠 Not",
+  "description": "Begonia Not，一款以笔迹为第一公民的阅读与判断工具",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#f6f7f9",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

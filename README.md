@@ -53,6 +53,23 @@ $env:HOST='0.0.0.0'; node server.mjs
 
 启动服务器后，应用会自动连接 SQLite。第一次启动会在 `data/haitang.sqlite` 创建数据库并写入演示工作区。数据库文件被 `.gitignore` 忽略，每个开发者都可以保留自己的本地数据。
 
+## Android 原生安装包
+
+项目包含一个 Android 原生 WebView 壳，原有阅读界面和本地文件导入逻辑会随 APK 一起打包。构建环境需要 Android SDK、Java 和 Gradle：
+
+```powershell
+cd native-android
+gradle :app:assembleDebug
+```
+
+生成的开发版 APK 位于 `native-android/app/build/outputs/apk/debug/app-debug.apk`。连接已开启 USB 调试的 Android 平板后，可以使用：
+
+```powershell
+adb install -r native-android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+仓库根目录的 `dist/haitang-not-android-debug.apk` 是本次构建并验证过的安装包。原生壳默认以本地资源运行，SQLite 后端仍由电脑端 `server.mjs` 提供，应用在后端不可用时会继续使用本地草稿模式。
+
 后端提供以下接口。
 
 ```text

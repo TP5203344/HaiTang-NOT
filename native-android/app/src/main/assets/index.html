@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f7f9" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>海棠 Not · 判断的痕迹</title>
+    <link rel="stylesheet" href="styles.css?v=15" />
+  </head>
+  <body>
+    <div class="intro-splash" id="introSplash" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introDescription">
+      <div class="intro-cinema-bg" aria-hidden="true">
+        <span class="intro-cinema-beam beam-one"></span>
+        <span class="intro-cinema-beam beam-two"></span>
+        <span class="intro-cinema-beam beam-three"></span>
+        <span class="intro-cinema-particle particle-one"></span>
+        <span class="intro-cinema-particle particle-two"></span>
+        <span class="intro-cinema-particle particle-three"></span>
+        <span class="intro-cinema-particle particle-four"></span>
+      </div>
+      <div class="intro-letterbox intro-letterbox-top" aria-hidden="true"></div>
+      <div class="intro-letterbox intro-letterbox-bottom" aria-hidden="true"></div>
+      <div class="intro-cinema-frame">
+        <div class="intro-scene-label">SCENE 01 <span>/</span> THE PAUSE</div>
+        <div class="intro-cinema-center">
+          <div class="intro-eyebrow">A PLACE FOR UNFINISHED THOUGHTS</div>
+          <div class="intro-cinema-mark" aria-label="海棠 Not，Begonia Not">
+            <span class="intro-mark-cn">海棠</span>
+            <span class="intro-mark-not">NOT</span>
+          </div>
+          <div class="intro-cinema-divider" aria-hidden="true"><span></span></div>
+          <h1 id="introTitle"><span>先停下来</span><span>再形成判断</span></h1>
+          <p id="introDescription">让一处停留，慢慢长成自己的判断。</p>
+        </div>
+        <div class="intro-cinema-footer" aria-hidden="true">
+          <span>BN / 001</span>
+          <span class="intro-cinema-status"><i></i> PLAYING A QUIET MOMENT</span>
+        </div>
+      </div>
+      <button class="intro-skip" id="skipIntro" type="button">跳过开场 <kbd>Esc</kbd></button>
+    </div>
+    <div id="app" class="app-shell">
+      <aside class="sidebar" aria-label="主导航">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">海</div>
+          <div>
+            <div class="brand-name">海棠 Not</div>
+            <div class="brand-subtitle">Begonia Not</div>
+          </div>
+        </div>
+
+        <nav class="nav-list">
+          <button class="nav-item active" data-view="start" type="button" aria-current="page">
+            <span class="nav-icon">⌂</span><span>开始</span><span class="nav-count">·</span>
+          </button>
+          <button class="nav-item" data-view="reader" type="button">
+            <span class="nav-icon">▤</span><span>阅读</span><span class="nav-count">1</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-section">
+          <div class="section-label">正在阅读</div>
+          <button class="document-row active" type="button" aria-label="打开文档列表">
+            <span class="document-icon">PDF</span>
+            <span class="document-copy">
+              <strong>AI时代的判断力</strong>
+              <small>第 3 页 · 4 个标记</small>
+            </span>
+            <span class="document-more">···</span>
+          </button>
+          <button class="add-document" type="button" id="addDocument">＋ 添加文档</button>
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="settings-link" type="button" id="settingsButton"><span>⚙</span> 设置</button>
+          <div class="device-label" id="syncStatus">本地草稿 · 连接中</div>
+        </div>
+      </aside>
+
+      <main class="main-stage">
+        <header class="topbar">
+          <div class="breadcrumb"><span>正在阅读</span><span class="breadcrumb-separator">/</span><strong>AI时代的判断力</strong></div>
+          <div class="topbar-actions">
+            <div class="mode-switch" title="AI默认关闭，主动打开后才会生成追问候选">
+              <span class="ai-spark">✦</span>
+              <span>辅助</span>
+              <button class="switch" id="aiToggle" type="button" role="switch" aria-checked="false" aria-label="开启或关闭 AI 辅助"><span></span></button>
+            </div>
+            <button class="icon-button" id="searchButton" type="button" aria-label="搜索">⌕</button>
+            <button class="avatar" type="button" aria-label="个人资料">林</button>
+          </div>
+        </header>
+
+        <div class="workspace">
+          <section class="reader-column" aria-label="文档阅读区">
+            <div class="reader-toolbar">
+              <div class="reader-title-group">
+                <div class="doc-eyebrow">研究札记 · 2026.12.30</div>
+                <h1>AI时代的判断力</h1>
+                <div class="doc-meta"><span>第 3 页，共 8 页</span><span class="dot-divider">·</span><span>上次阅读 14 分钟前</span></div>
+              </div>
+              <div class="reader-controls">
+                <button class="toolbar-button" id="zoomOut" type="button">−</button>
+                <span id="zoomLabel">100%</span>
+                <button class="toolbar-button" id="zoomIn" type="button">＋</button>
+                <span class="toolbar-divider"></span>
+              <button class="toolbar-button quiet" id="focusMode" type="button">专注</button>
+              <div class="reader-panel-switcher" role="tablist" aria-label="阅读工作区">
+                <button class="toolbar-button panel-tab active" data-reader-panel="notes" type="button" role="tab">笔记</button>
+                <button class="toolbar-button panel-tab" data-reader-panel="thread" type="button" role="tab">脉络</button>
+                <button class="toolbar-button panel-tab" data-reader-panel="review" type="button" role="tab">回顾</button>
+                <button class="toolbar-button panel-tab" data-reader-panel="uncertainty" type="button" role="tab">悬而未决</button>
+              </div>
+              </div>
+            </div>
+
+            <div class="reader-canvas" id="readerCanvas">
+              <div class="paper" id="paper">
+                <div class="paper-kicker">第二章　把答案放远一点</div>
+                <h2>真正稀缺的不是笔记，而是判断的痕迹</h2>
+                <p class="lead">AI 正在把总结、分类和问答变成默认动作。于是，工具越来越擅长替我们整理已经知道的东西，却很少为那些还没有想清楚的地方留下空间。</p>
+                <p>判断力的形成，往往发生在不顺畅的地方。读到一段论证时停下来，怀疑一个前提；把两条看似无关的批注放在一起，发现它们之间有张力；决定一条高亮并不值得保留。这些动作很慢，却是知识真正变成自己的时刻。</p>
+
+                <div class="pull-quote"><span class="quote-mark">“</span><span>如果把 AI 关掉之后，你仍然愿意打开它，这才是一个笔记工具的长期价值。</span></div>
+
+                <p>因此，海棠不把高亮直接变成摘要，也不替用户完成判断。每一条新高亮都会先停留在<span class="text-highlight" data-highlight="h1">“已标记，未消化”</span>的状态。用户可以在下一次阅读时把它拉入笔记空间，写下它为什么值得留下。</p>
+                <p>AI 可以帮助我们提出更好的问题。它可以提醒：这个结论依赖了哪一个假设？它和你在前一页写下的判断之间，是支持还是张力？问题会停留在卡片上，答案仍然需要由人自己慢慢写出来。</p>
+
+                <div class="page-note"><span class="page-note-line"></span><span>海棠阅读样章 · 试用文档</span></div>
+                <div class="page-number">03</div>
+              </div>
+            </div>
+            <div class="reader-hint"><span class="hint-dot"></span> 选中一段文字后，可以保留高亮或写下判断</div>
+          </section>
+
+          <aside class="notes-rail" aria-label="笔记面板">
+            <div class="notes-header">
+              <div>
+                <div class="notes-eyebrow">这份文档</div>
+                <h2 id="readerPanelTitle">笔记空间</h2>
+              </div>
+              <button class="icon-button" id="noteMenu" type="button" aria-label="笔记选项">···</button>
+            </div>
+            <div id="readerPanelContent"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="modal-backdrop hidden" id="questionModal" aria-hidden="true">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="questionModalTitle">
+        <button class="modal-close" data-close-modal="questionModal" type="button" aria-label="关闭">×</button>
+        <div class="modal-kicker"><span class="ai-spark">✦</span> 辅助 · 只生成问题</div>
+        <h2 id="questionModalTitle">让这段文字多停留一会儿</h2>
+        <p class="modal-copy">海棠不会替你总结或回答。下面是可以带回阅读里的追问候选。</p>
+        <div class="question-list" id="questionList"></div>
+        <div class="modal-actions"><button class="secondary-button" data-close-modal="questionModal" type="button">先不保存</button><button class="primary-button" id="saveQuestions" type="button">放入追问卡片</button></div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="judgementModal" aria-hidden="true">
+      <section class="modal judgement-modal" role="dialog" aria-modal="true" aria-labelledby="judgementModalTitle">
+        <button class="modal-close" data-close-modal="judgementModal" type="button" aria-label="关闭">×</button>
+        <div class="modal-kicker"><span class="ink-dot"></span> 只属于你的判断</div>
+        <h2 id="judgementModalTitle">写下这处停留</h2>
+        <p class="modal-copy">不用完整，也不用急着归类。你写下的内容会保留为原始判断，并记录它从哪条高亮长出来。</p>
+        <textarea id="judgementInput" class="judgement-input" rows="5" placeholder="我现在的判断是……"></textarea>
+        <div class="modal-actions"><button class="secondary-button" data-close-modal="judgementModal" type="button">先放在这里</button><button class="primary-button" id="saveJudgement" type="button">保存判断</button></div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="evolutionModal" aria-hidden="true">
+      <section class="modal evolution-modal" role="dialog" aria-modal="true" aria-labelledby="evolutionTitle">
+        <button class="modal-close" data-close-modal="evolutionModal" type="button" aria-label="关闭">×</button>
+        <div class="modal-kicker">判断的演化</div>
+        <h2 id="evolutionTitle">这条判断是怎样长出来的</h2>
+        <div id="evolutionContent"></div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="backupModal" aria-hidden="true">
+      <section class="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+        <button class="modal-close" data-close-modal="backupModal" type="button" aria-label="关闭">×</button>
+        <div class="modal-kicker"><span class="ink-dot"></span> 本地资产</div>
+        <h2 id="backupTitle">保存你的判断副本</h2>
+        <p class="modal-copy">导出会生成一个 JSON 文件，包含高亮、判断笔记、追问卡片和 AI 开关状态。原始手写文件接入后仍会单独处理。</p>
+        <label class="sync-preference" for="syncToggle"><span><strong>允许本机 SQLite 同步</strong><small>关闭后只保留浏览器草稿，重新开启时再连接本机数据库</small></span><input id="syncToggle" type="checkbox" role="switch" checked /></label>
+        <div class="backup-actions">
+          <button class="backup-action" id="exportData" type="button"><strong>导出本地数据</strong><span>下载一个可备份的 JSON 文件</span></button>
+          <button class="backup-action" id="exportMarkdown" type="button"><strong>导出 Markdown 判断档案</strong><span>把正文、引用、判断和追问带到其他工具</span></button>
+          <button class="backup-action" id="importData" type="button"><strong>导入本地数据</strong><span>从此前导出的 JSON 恢复</span></button>
+        </div>
+        <input id="importFile" type="file" accept="application/json,.json" hidden />
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="searchModal" aria-hidden="true">
+      <section class="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+        <button class="modal-close" data-close-modal="searchModal" type="button" aria-label="关闭">×</button>
+        <div class="modal-kicker">本地检索</div>
+        <h2 id="searchTitle">搜索你的判断痕迹</h2>
+        <div class="search-field"><span>⌕</span><input id="searchInput" type="search" placeholder="搜索高亮、判断或追问" autocomplete="off" /></div>
+        <div class="search-results" id="searchResults"><div class="empty-state compact-empty"><div class="empty-icon">⌕</div><strong>输入关键词开始搜索</strong><span>搜索当前工作区里的高亮、判断和追问。</span></div></div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="documentModal" aria-hidden="true">
+      <section class="modal compact-modal" role="dialog" aria-modal="true" aria-labelledby="documentTitle">
+        <button class="modal-close" data-close-modal="documentModal" type="button" aria-label="关闭">×</button>
+        <div class="modal-kicker"><span class="ink-dot"></span> 文档库</div>
+        <h2 id="documentTitle">选择一份文档</h2>
+        <p class="modal-copy">保留每份文档自己的判断空间，选择后会回到它上次保存的工作区。</p>
+        <div class="search-field document-search-field"><span>⌕</span><input id="documentSearch" type="search" placeholder="筛选文档标题或来源" autocomplete="off" /></div>
+        <div class="document-list" id="documentList"><div class="empty-state compact-empty"><div class="empty-icon">▤</div><strong>正在读取文档</strong><span>正在读取当前工作区。</span></div></div>
+      </section>
+    </div>
+
+    <input id="documentInput" type="file" accept=".txt,.md,.pdf,.doc,.docx,.xls,.xlsx,text/plain,text/markdown,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+
+    <script src="vendor/mammoth.browser.min.js"></script>
+    <script src="vendor/xlsx.full.min.js"></script>
+    <script src="app.js?v=15"></script>
+  </body>
+</html>
